@@ -1,0 +1,65 @@
+/* Design tokens. Names follow the prototype so its CSS ports over without renaming:
+   --pink --cobalt, --disp --mono --cjk, and the per-film set --c --ct --ca --cat --cf --cft. */
+:root {
+  /* Brand layers: pink on top, cobalt second, ink underneath, paper for reading. */
+  --pink: #ffb3de;
+  --cobalt: #2b3ff2;
+  --ink: #0d0d0d;
+  --ink-soft: #141416;
+  --paper: #f6f5f1;
+  --sticker: #ffe61a;
+  --periwinkle: #a9b4ff;
+  --dim: #8a8a8a;
+  --rule: #2a2a2a;
+
+  /* One film's colours. The server sends them; lib/colors.js puts them on an element.
+     These are the neutral fallbacks for anything drawn outside a film. */
+  --c: #d9d7d2;
+  --ct: var(--ink);
+  --ca: var(--ink);
+  --cat: var(--paper);
+  --cf: #5b5a58;
+  --cft: var(--paper);
+
+  /* Accent pair for buttons and switches; a page section may re-point it. */
+  --acc: var(--ink);
+  --accfg: var(--paper);
+
+  /* Type: three Latin faces, one CJK face, and Nevis for the wordmark only. */
+  --disp: "Big Shoulders Display", "Noto Sans TC", sans-serif;
+  --serif: "Instrument Serif", "Noto Sans TC", serif;
+  --mono: "Martian Mono", "Noto Sans TC", monospace;
+  --cjk: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --brand: Nevis, "Noto Sans TC", sans-serif;
+
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --gutter: 16px;
+
+  --r-pill: 99px;
+  --r-case: 5px;
+  --r-xs: 2px;
+
+  /* Motion: transform, opacity and clip-path only. Mirrored in lib/motion.js. */
+  --dur-out: 90ms;
+  --dur-in: 360ms;
+  --dur-liquid: 560ms;
+  --dur-tap: 180ms;
+  --dur-fade: 200ms;
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-liquid: cubic-bezier(.3, .6, .25, 1);
+
+  --col-max: 430px;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  /* Room a page must leave under its last block for the floating tab bar. The shell
+     sets it; it is 0 on pages that have no tab bar. */
+  --tabbar-space: 0px;
+
+  --z-tabbar: 50;
+  --z-menu: 60;
+}

@@ -1,9 +1,17 @@
 {
   "rewrites": [
     { "source": "/", "destination": "/index.html" },
+    { "source": "/diary", "destination": "/index.html" },
+    { "source": "/search", "destination": "/index.html" },
     { "source": "/stats", "destination": "/index.html" },
+    { "source": "/wrap/(.*)", "destination": "/index.html" },
+    { "source": "/case/(.*)", "destination": "/index.html" },
+    { "source": "/review/(.*)", "destination": "/index.html" },
+    { "source": "/add", "destination": "/index.html" },
+    { "source": "/edit/(.*)", "destination": "/index.html" },
     { "source": "/suggestions", "destination": "/index.html" },
-    { "source": "/review/(.*)", "destination": "/index.html" }
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/admin/(.*)", "destination": "/index.html" }
   ],
   "headers": [
     {

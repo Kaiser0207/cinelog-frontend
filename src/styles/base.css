@@ -1,0 +1,74 @@
+/* Page ground and the few rules every new screen relies on. The element reset comes
+   from the Tailwind preflight in index.css; nothing here targets a bare tag except
+   the document itself. */
+
+@font-face {
+  font-family: Nevis;
+  src: url('/fonts/nevis.ttf') format('truetype');
+  /* A single weight; claiming the range stops the browser faking a bold over it. */
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+html {
+  background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--cjk);
+  color: var(--ink);
+  background: transparent;
+  /* clip, not hidden: hidden would make <body> a scroll container and break sticky. */
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background: var(--pink);
+  color: var(--ink);
+}
+
+/* Small caps-and-mono label used all over: dates, counts, section tags. */
+.cr-mono {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.cr-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.cr-fade-in {
+  animation: cr-fade var(--dur-fade) linear both;
+}
+
+@keyframes cr-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Reduced motion: movement and scaling stop everywhere. An element that should still
+   fade says so with .cr-fade-in or its own rule inside this same media query. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .cr-fade-in {
+    animation-duration: var(--dur-fade) !important;
+  }
+}

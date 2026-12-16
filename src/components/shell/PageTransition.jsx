@@ -1,0 +1,87 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router';
+import { DURATION } from '../../lib/motion.js';
+import { transitionKind } from '../../lib/routes.js';
+
+const RESTORE_MS = 1200;
+
+/**
+ * Route change: the old page fades out (about 90ms), then the new one slides in.
+ * Sideways between tabs, up into a deeper page, down on the way back. Opacity and
+ * transform only; under reduced motion it is a plain fade (see shell.css).
+ *
+ *   <PageTransition>{(location) => <Routes location={location}>…</Routes>}</PageTransition>
+ *
+ * The child renders the location it is handed, which lags the real one by the fade.
+ * Only a change of pathname is a page change: query-string updates pass straight through.
+ * Scroll goes to the top on a new page and back to where it was on back/forward.
+ */
+export default function PageTransition({ children }) {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const [held, setHeld] = useState(location);
+  const [phase, setPhase] = useState('idle'); // 'idle' | 'out' | 'in'
+  const [kind, setKind] = useState(null);
+  const scrolls = useRef(new Map());
+  const pendingScroll = useRef(null);
+
+  const samePage = held.pathname === location.pathname;
+  const shown = samePage ? location : held;
+  const shownKey = useRef(shown.key);
+  shownKey.current = shown.key;
+
+  useEffect(() => {
+    if (samePage) return undefined;
+    scrolls.current.set(shownKey.current, window.scrollY);
+    setPhase('out');
+    const timer = window.setTimeout(() => {
+      pendingScroll.current = navigationType === 'POP' ? scrolls.current.get(location.key) ?? 0 : 0;
+      setKind(transitionKind(held.pathname, location.pathname, navigationType));
+      setHeld(location);
+      setPhase('in');
+    }, DURATION.out);
+    return () => window.clearTimeout(timer);
+  }, [samePage, location, held.pathname, navigationType]);
+
+  // Before the new page paints, so it never shows at the old page's scroll offset.
+  useLayoutEffect(() => {
+    if (pendingScroll.current == null) return undefined;
+    const target = pendingScroll.current;
+    pendingScroll.current = null;
+    window.scrollTo(0, target);
+    if (target === 0) return undefined;
+    // Going back to a page that is still loading (a lazy chunk, its own data): the
+    // document is too short to scroll that far yet, so keep trying for a moment,
+    // and give up the instant the visitor scrolls for themselves.
+    const deadline = performance.now() + RESTORE_MS;
+    let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+    };
+    const tick = () => {
+      if (Math.abs(window.scrollY - target) < 2 || performance.now() > deadline) return stop();
+      window.scrollTo(0, target);
+      frame = requestAnimationFrame(tick);
+      return undefined;
+    };
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    frame = requestAnimationFrame(tick);
+    return stop;
+  }, [held]);
+
+  return (
+    <div
+      className="cr-page"
+      data-phase={phase === 'out' ? 'out' : undefined}
+      data-in={phase === 'in' ? kind : undefined}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget) setPhase('idle');
+      }}
+    >
+      {children(shown)}
+    </div>
+  );
+}

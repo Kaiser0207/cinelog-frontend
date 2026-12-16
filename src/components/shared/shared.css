@@ -1,0 +1,265 @@
+/* Shared components. Every class starts with cr- and nothing here styles a bare tag. */
+
+/* ── Liquid pill (tab bar, Seg) ── */
+.cr-liq {
+  position: absolute;
+  inset: var(--liq-pad, 0px);
+  z-index: 0;
+  background: var(--liq-bg, var(--acc));
+  pointer-events: none;
+  clip-path: inset(50%);
+}
+
+/* ── FilmTitle ── */
+.cr-title {
+  font-family: var(--disp);
+  font-weight: 900;
+  line-height: .9;
+  letter-spacing: -.01em;
+  text-transform: uppercase;
+  overflow-wrap: break-word;
+}
+.cr-title[data-fit] { overflow: hidden; }
+.cr-tseg { display: inline-block; white-space: nowrap; }
+
+/* ── Poster ── */
+.cr-poster {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  background: var(--c);
+}
+.cr-poster-none {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  overflow: hidden;
+  color: var(--ct);
+  font: 700 12px/1.2 var(--cjk);
+  text-align: center;
+}
+
+/* ── ScoreSticker: ten-point star, white die-cut rim, yellow ink ── */
+.cr-stk {
+  --stk: 80px;
+  --stk-star: polygon(50% 0%, 62.1% 12.9%, 79.4% 9.5%, 81.6% 27.1%, 97.6% 34.5%, 89% 50%, 97.6% 65.5%, 81.6% 72.9%, 79.4% 90.5%, 62.1% 87.1%, 50% 100%, 37.9% 87.1%, 20.6% 90.5%, 18.4% 72.9%, 2.4% 65.5%, 11% 50%, 2.4% 34.5%, 18.4% 27.1%, 20.6% 9.5%, 37.9% 12.9%);
+  display: inline-block;
+  flex: none;
+  width: var(--stk);
+  height: var(--stk);
+  transform: rotate(-12deg);
+  filter: drop-shadow(0 3px 3px #0007);
+}
+.cr-stk-die {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: calc(var(--stk) * .0625);
+  background: #fbfbf7;
+  clip-path: var(--stk-star);
+}
+.cr-stk-ink {
+  display: grid;
+  place-content: center;
+  width: 100%;
+  height: 100%;
+  background-color: var(--sticker);
+  background-image: linear-gradient(140deg, #fff3, #fff0 45%, #0002);
+  color: var(--ink);
+  text-align: center;
+  clip-path: var(--stk-star);
+}
+.cr-stk-ink b {
+  display: block;
+  font: 900 calc(var(--stk) * .35)/.85 var(--disp);
+  letter-spacing: -.01em;
+}
+.cr-stk-ink small {
+  display: block;
+  margin-top: 1px;
+  font: 600 calc(var(--stk) * .075)/1.2 var(--mono);
+  letter-spacing: .14em;
+}
+
+/* ── Spine: body, barcode band, foot ── */
+.cr-spine {
+  --sp-w: 42px;
+  --sp-h: 262px;
+  --sp-band: 50px;
+  --sp-foot: 36px;
+  position: relative;
+  display: flex;
+  flex: 0 0 var(--sp-w);
+  flex-direction: column;
+  align-items: stretch;
+  width: var(--sp-w);
+  height: var(--sp-h);
+  padding: 0;
+  overflow: hidden;
+  background: var(--c);
+  color: var(--ct);
+  border-radius: 2px 2px 0 0;
+  box-shadow: inset -5px 0 8px -5px #0006, inset 3px 0 0 -2px #fff5;
+  text-align: start;
+}
+.cr-spine-t {
+  flex: 1;
+  min-height: 0;
+  align-self: center;
+  padding: 10px 0 8px;
+  overflow: hidden;
+  writing-mode: vertical-rl;
+  white-space: nowrap;
+}
+.cr-spine-t[data-face="0"] { font: 900 15px/1 var(--disp); letter-spacing: .02em; text-transform: uppercase; }
+.cr-spine-t[data-face="1"] { font: italic 400 17px/1 var(--serif); }
+.cr-spine-t[data-face="2"] { font: 600 9.5px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+.cr-spine-t[data-face="cjk"] { font: 700 13px/1 var(--cjk); letter-spacing: .06em; }
+.cr-spine-band {
+  flex: none;
+  height: var(--sp-band);
+  padding: 8px 0;
+  background:
+    repeating-linear-gradient(0deg, #0d0d0d 0 1.5px, #f6f5f1 1.5px 3px, #0d0d0d 3px 4px, #f6f5f1 4px 6.5px, #0d0d0d 6.5px 9px, #f6f5f1 9px 10.5px) content-box,
+    #f6f5f1;
+}
+.cr-spine-foot {
+  flex: none;
+  height: var(--sp-foot);
+  background: var(--cf);
+  color: var(--cft);
+  font: 400 9px/var(--sp-foot) var(--brand);
+  letter-spacing: .08em;
+  text-align: center;
+}
+/* On the side of the 3D case: fills the face, with a rim of dark plastic so it stands
+   off a background of the same colour. */
+.cr-spine[data-size="case"] {
+  flex: none;
+  width: 100%;
+  height: 100%;
+  border: 3px solid #17171b;
+  border-right-width: 2px;
+  border-left-width: 2px;
+  border-radius: 0;
+  box-shadow: none;
+}
+.cr-spine[data-size="case"] .cr-spine-t[data-face="0"],
+.cr-spine[data-size="case"] .cr-spine-t[data-face="cjk"] { font-size: 13px; }
+.cr-spine[data-size="case"] .cr-spine-t[data-face="1"] { font-size: 16px; }
+.cr-spine[data-size="case"] .cr-spine-t[data-face="2"] { font-size: 8.5px; }
+.cr-spine[data-size="case"] .cr-spine-foot { font-size: 8px; }
+
+/* ── Seg ── */
+.cr-seg {
+  --liq-pad: 4px;
+  --liq-bg: var(--acc);
+  position: relative;
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  width: fit-content;
+  padding: 4px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--r-pill);
+}
+.cr-seg[data-block] { width: 100%; }
+.cr-seg > button {
+  position: relative;
+  z-index: 1;
+  min-width: 56px;
+  padding: 8px 12px;
+  border-radius: var(--r-pill);
+  color: inherit;
+  font: 700 12px/1.5 var(--cjk);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color .3s .08s;
+}
+.cr-seg > button[aria-pressed="true"] { color: var(--accfg); }
+.cr-seg[data-size="sm"] > button { min-width: 52px; padding: 6px 10px; }
+
+/* ── Pill and Cta ── */
+.cr-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 16px;
+  border-radius: var(--r-pill);
+  background: var(--pill-bg, var(--ink));
+  color: var(--pill-fg, var(--paper));
+  font: 600 10px/1.5 var(--mono);
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cr-pill[data-variant="line"] {
+  padding: 4px 11px;
+  border: 1.5px solid currentColor;
+  background: none;
+  color: inherit;
+}
+.cr-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pink);
+}
+button.cr-pill, a.cr-pill { cursor: pointer; }
+
+.cr-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 15px 20px;
+  border-radius: var(--r-pill);
+  background: var(--acc);
+  color: var(--accfg);
+  font: 700 14px/1.5 var(--cjk);
+  text-align: start;
+  cursor: pointer;
+}
+.cr-cta[data-variant="ghost"] {
+  border: 1.5px solid currentColor;
+  background: none;
+  color: inherit;
+}
+.cr-cta:active, button.cr-pill:active, a.cr-pill:active {
+  transform: scale(.98);
+}
+
+/* ── State screens ── */
+.cr-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 14px;
+  min-height: 70dvh;
+  padding: 48px var(--gutter) calc(48px + var(--tabbar-space));
+}
+.cr-state-title {
+  font: 900 56px/.9 var(--disp);
+  text-transform: uppercase;
+}
+.cr-state p {
+  max-width: 20em;
+  font: 500 15px/1.6 var(--cjk);
+}
+.cr-state .cr-cta { width: auto; min-width: 180px; margin-top: 8px; }
+.cr-state-loading {
+  align-items: center;
+  /* Appears only if loading takes a moment, so a fast load never flashes it. */
+  animation: cr-fade var(--dur-fade) linear .25s both;
+}
+.cr-state-wm {
+  font: 400 13px/1 var(--brand);
+  letter-spacing: .32em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cr-state-loading { animation-duration: var(--dur-fade) !important; }
+}

@@ -1,13 +1,13 @@
 {
-  "name": "CineRooms — Your Cinematic Journal",
+  "name": "CineRooms — 個人觀影日誌",
   "short_name": "CineRooms",
-  "description": "A personal cinematic journal: rate, review and revisit the films you love.",
+  "description": "個人觀影日誌：評分、長文影評，還有哪一天看了什麼。",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#E3DAC9",
-  "theme_color": "#E3DAC9",
+  "background_color": "#ffb3de",
+  "theme_color": "#ffb3de",
   "icons": [
     { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

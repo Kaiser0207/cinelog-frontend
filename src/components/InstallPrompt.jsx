@@ -215,7 +215,7 @@ export default function InstallPrompt() {
               {mode === 'android' && (
                 <button
                   onClick={handleInstall}
-                  className="flex-shrink-0 px-4 py-2 rounded-xl bg-[#FE494A] text-white text-sm font-bold active:scale-95 transition-transform shadow-md shadow-[#FE494A]/25"
+                  className="flex-shrink-0 px-4 py-2 rounded-xl bg-[#2b3ff2] text-white text-sm font-bold active:scale-95 transition-transform shadow-md shadow-[#2b3ff2]/25"
                 >
                   {t('installBtn')}
                 </button>

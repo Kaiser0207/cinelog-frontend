@@ -14,7 +14,7 @@ export default class ErrorBoundary extends Component {
   render() {
     if (!this.state.error) return this.props.children;
     return (
-      <main className="min-h-dvh flex items-center justify-center px-6 text-center">
+      <main className="min-h-dvh flex items-center justify-center px-6 text-center bg-[#ffb3de] text-[#0d0d0d]">
         <div className="max-w-md">
           <span className="text-6xl" aria-hidden="true">🎞️</span>
           <h1 className="mt-5 text-3xl font-black font-nevis">畫面暫時卡住了</h1>
@@ -24,7 +24,7 @@ export default class ErrorBoundary extends Component {
           <button
             type="button"
             onClick={() => window.location.reload()}
-            className="mt-6 px-6 py-3 rounded-full bg-[#FE494A] text-[#1A1A1A] font-black"
+            className="mt-6 px-6 py-3 rounded-full bg-[#0d0d0d] text-[#f6f5f1] font-black"
           >
             重新載入
           </button>

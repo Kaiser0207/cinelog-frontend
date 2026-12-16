@@ -119,7 +119,7 @@ function AdminAuthModal({ onVerified, onClose }) {
         if (!res.ok) return;
         const options = await res.json();
         
-        const authResp = await startAuthentication(options);
+        const authResp = await startAuthentication({ optionsJSON: options });
         
         const verifyRes = await fetch(`${API_URL}/api/auth/passkey/login-verify`, {
           method: 'POST',
@@ -239,7 +239,7 @@ function AdminAuthModal({ onVerified, onClose }) {
           <button
             type="submit"
             disabled={verifying || !pw.trim()}
-            className="w-full py-3 rounded-full bg-[#FE494A] hover:bg-[#FE494A] text-black font-bold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed border-none shadow-sm cursor-pointer"
+            className="w-full py-3 rounded-full bg-[#ffb3de] hover:bg-[#ffb3de] text-black font-bold transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed border-none shadow-sm cursor-pointer"
           >
             {verifying ? (
               <span className="flex items-center justify-center gap-2">
@@ -305,7 +305,7 @@ function DeviceManagerModal({ password, onClose }) {
       if (!res.ok) throw new Error('Failed to get challenge');
       const options = await res.json();
       
-      const attResp = await startRegistration(options);
+      const attResp = await startRegistration({ optionsJSON: options });
       
       const verifyRes = await fetch(`${API_URL}/api/auth/passkey/register-verify`, {
         method: 'POST',
@@ -354,16 +354,16 @@ function DeviceManagerModal({ password, onClose }) {
         initial={{ scale: 0.95, opacity: 0 }}
         animate={{ scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
-        className="bg-bg-card border border-white/10 p-6 rounded-2xl w-full max-w-md shadow-2xl"
+        className="bg-bg-card border border-border-subtle p-6 rounded-2xl w-full max-w-md shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="device-manager-title"
         tabIndex={-1}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-between items-center mb-6 border-b border-white/10 pb-4">
-          <h2 id="device-manager-title" className="text-xl font-bold text-white">📱 Device Management</h2>
-          <button type="button" onClick={onClose} aria-label="Close device management" className="text-text-muted hover:text-white transition-colors bg-transparent border-none cursor-pointer">✕</button>
+        <div className="flex justify-between items-center mb-6 border-b border-border-subtle pb-4">
+          <h2 id="device-manager-title" className="text-xl font-bold text-text-primary">📱 Device Management</h2>
+          <button type="button" onClick={onClose} aria-label="Close device management" className="text-text-muted hover:text-text-primary transition-colors bg-transparent border-none cursor-pointer">✕</button>
         </div>
 
         <div className="space-y-4 mb-6">
@@ -375,9 +375,9 @@ function DeviceManagerModal({ password, onClose }) {
           ) : (
             <ul className="space-y-2 m-0 p-0 list-none">
               {devices.map(d => (
-                <li key={d.id} className="flex justify-between items-center bg-black/30 px-4 py-3 rounded-lg border border-white/5">
+                <li key={d.id} className="flex justify-between items-center bg-bg-surface px-4 py-3 rounded-lg border border-border-subtle">
                   <div>
-                    <p className="text-white font-medium text-sm">{d.device_name}</p>
+                    <p className="text-text-primary font-medium text-sm">{d.device_name}</p>
                     <p className="text-xs text-text-dim">{new Date(d.created_at).toLocaleDateString()}</p>
                   </div>
                   <button onClick={() => handleDelete(d.id)} className="text-red-400 hover:text-red-300 bg-transparent border-none cursor-pointer p-2">
@@ -389,7 +389,7 @@ function DeviceManagerModal({ password, onClose }) {
           )}
         </div>
 
-        <div className="border-t border-white/10 pt-6">
+        <div className="border-t border-border-subtle pt-6">
           <h3 className="text-sm font-semibold text-text-muted uppercase tracking-wider mb-3">Add New Device</h3>
           <div className="flex gap-2">
             <input
@@ -397,12 +397,12 @@ function DeviceManagerModal({ password, onClose }) {
               placeholder="e.g. Kaiser's iPhone"
               value={newDeviceName}
               onChange={(e) => setNewDeviceName(e.target.value)}
-              className="flex-1 bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-white text-sm"
+              className="flex-1 bg-bg-surface border border-border-subtle rounded-lg px-3 py-2 text-text-primary text-sm"
             />
             <button
               onClick={handleRegister}
               disabled={registering || !newDeviceName.trim()}
-              className="bg-[#D480C0] hover:bg-[#FE494A] hover:text-white text-black font-bold px-4 py-2 rounded-lg text-sm transition-colors disabled:opacity-50 border-none cursor-pointer"
+              className="bg-[#ffb3de] hover:bg-[#2b3ff2] hover:text-white text-black font-bold px-4 py-2 rounded-lg text-sm transition-colors disabled:opacity-50 border-none cursor-pointer"
             >
               {registering ? '...' : 'Bind'}
             </button>

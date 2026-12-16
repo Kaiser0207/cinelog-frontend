@@ -1,42 +1,33 @@
-
 @import "tailwindcss";
+@import "./styles/tokens.css";
+@import "./styles/base.css";
 
-/* Self-hosted display face — Nevis (SIL OFL), bold/all-caps, headings only */
-@font-face {
-  font-family: 'Nevis';
-  src: url('/fonts/nevis.ttf') format('truetype');
-  /* Nevis ships a single weight; claim the full range so font-black (900) uses
-     the real face instead of the browser synthesizing a faux-bold over it. */
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-}
+/* Tailwind is kept for the components carried over from the old site (login, toasts,
+   the suggestion box, the install prompt). New screens use plain CSS files and the
+   tokens above. The old theme names stay; only their values moved to the new palette. */
 
 @theme {
-  --color-bg-deep: #E3DAC9;
-  --color-bg-surface: #F0EAD6;
-  --color-bg-glass: rgba(240, 234, 214, 0.9);
-  --color-bg-card: #E8E2D2;
-  --color-bg-elevated: #F5EFE1;
-  --color-accent-red: #D480C0; /* Neon Green */
-  --color-accent-gold: #D480C0; /* Neon Lime Green */
-  --color-accent-blue: #D480C0; /* Cyan / Lime */
-  --color-accent-amber: #D480C0; /* Neon Lime Green */
-  --color-text-primary: #1A1A1A;
-  --color-text-muted: #5A5A5A;
-  --color-text-dim: #606060;
-  --color-border-subtle: rgba(26, 26, 26, 0.15);
-  --color-border-active: #D480C0;
+  --color-bg-deep: #f6f5f1;
+  --color-bg-surface: #ffffff;
+  --color-bg-glass: rgba(246, 245, 241, 0.92);
+  --color-bg-card: #ecebe6;
+  --color-bg-elevated: #ffffff;
+  --color-accent-red: #2b3ff2;
+  --color-accent-gold: #2b3ff2;
+  --color-accent-blue: #2b3ff2;
+  --color-accent-amber: #2b3ff2;
+  --color-text-primary: #0d0d0d;
+  --color-text-muted: #55554f;
+  --color-text-dim: #6b6b65;
+  --color-border-subtle: rgba(13, 13, 13, 0.16);
+  --color-border-active: #2b3ff2;
 
-  /* ── UI hierarchy ───────────────────────────────────────────────────────
-     Nevis is a display face, not body copy. General UI uses the one CJK family
-     loaded at startup; optional Latin/data faces fall back to native system
-     families without adding more fonts to the critical path. */
-  --font-inter: 'Noto Sans TC', 'Inter', system-ui, sans-serif;
-  --font-bebas: 'Nevis', 'Bebas Neue', 'Noto Sans TC', sans-serif;
-  --font-jetbrains: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Noto Sans TC', monospace;
-  --font-syne: 'Syne', 'Noto Sans TC', system-ui, sans-serif;
-  --font-google-sans: 'Noto Sans TC', 'Google Sans Flex', 'Inter', system-ui, sans-serif;
+  /* Old font utility names, pointed at the faces the new design loads. */
+  --font-inter: 'Noto Sans TC', system-ui, sans-serif;
+  --font-bebas: 'Big Shoulders Display', 'Noto Sans TC', sans-serif;
+  --font-jetbrains: 'Martian Mono', ui-monospace, 'SFMono-Regular', Consolas, 'Noto Sans TC', monospace;
+  --font-syne: 'Big Shoulders Display', 'Noto Sans TC', system-ui, sans-serif;
+  --font-google-sans: 'Noto Sans TC', system-ui, sans-serif;
   --font-nevis: 'Nevis', 'Noto Sans TC', system-ui, sans-serif;
 
   /* ── Review body faces (the per-review font picker) — untouched ── */
@@ -69,57 +60,6 @@
 @utility tracking-tighter {
   letter-spacing: -0.05em;
 }
-
-/* ── Base Styles ── */
-::selection {
-  background-color: #D480C0;
-  color: #1A1A1A;
-}
-::-moz-selection {
-  background-color: #D480C0;
-  color: #1A1A1A;
-}
-
-html {
-  scroll-behavior: smooth;
-}
-
-body {
-  font-family: var(--font-google-sans);
-  /* Transparent on purpose — <html> carries the cream (see index.html). A
-     background here would paint over the fixed WebGL backdrop, which sits at
-     z-index -10 and is therefore painted BEFORE element backgrounds. */
-  background-color: transparent;
-  color: var(--color-text-primary);
-  min-height: 100vh; /* fallback */
-  min-height: 100dvh; /* avoids mobile address-bar jump */
-  /* `clip` (not `hidden`) — hidden makes <body> a scroll container, which
-     silently breaks `position: sticky` for any descendant. clip still stops
-     horizontal overflow but keeps sticky working. */
-  overflow-x: clip;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
-/* Hide the native cursor ONLY once CustomCursor has actually mounted a replacement
-   (it adds this class). Keyed on `@media (pointer: fine)` instead, this hid the cursor
-   on any device with a mouse — including a touchscreen laptop, where CustomCursor bails
-   out because `maxTouchPoints > 0` and renders nothing. Native cursor gone, custom
-   cursor never drawn: no pointer at all, over any button on the site. */
-html.has-custom-cursor body,
-html.has-custom-cursor a,
-html.has-custom-cursor button,
-html.has-custom-cursor input,
-html.has-custom-cursor textarea,
-html.has-custom-cursor select {
-  cursor: none !important;
-}
-
-/* The film look (.film-img / .film-grain / .film-vignette) is gone. It was three
-   composited layers over every poster in the app — two of them mix-blend-mode:
-   overlay — to reshape artwork that had already been art-directed by someone else.
-   The texture that survives is the case's weave, and it lives on the case (see
-   SpineShelf.css), because the case is a printed sheet and a poster isn't. */
 
 /* Tailwind v4 ships NO scrollbar utilities (that's a third-party plugin), yet
    `scrollbar-none` / `scrollbar-hide` are used all over this app — they have been
@@ -175,32 +115,9 @@ html.has-custom-cursor select {
   background-clip: text;
 }
 
-/* ── Animations ── */
-/* Seamless dust drift (translate == tile size 150px → no jump on loop) */
-@keyframes dustUp {
-  from { transform: translate3d(0, 0, 0); }
-  to   { transform: translate3d(0, -150px, 0); }
-}
-.animate-dust-a { animation: dustUp 26s linear infinite; }   /* far layer: large, slow */
-.animate-dust-b { animation: dustUp 15s linear infinite; }   /* near layer: small, faster */
-
-/* Respect "Reduce Motion": stop the ambient/looping effects */
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    scroll-behavior: auto !important;
-    transition-duration: 0.01ms !important;
-  }
-  .animate-dust-a, .animate-dust-b, .animate-dust,
-  .animate-projector-breath, .animate-bounce {
-    animation: none !important;
-  }
-  html { scroll-behavior: auto; }
-}
-
+/* currentColor, so the ring contrasts on pink, cobalt, ink and paper alike. */
 :focus-visible {
-  outline: 3px solid #1A1A1A;
+  outline: 2px solid currentColor;
   outline-offset: 3px;
 }
 
@@ -216,39 +133,6 @@ html.has-custom-cursor select {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
 }
-@keyframes glow-pulse {
-  0%, 100% { box-shadow: 0 0 8px rgba(105, 225, 71, 0.3), 0 0 24px rgba(105, 225, 71, 0.1); }
-  50% { box-shadow: 0 0 16px rgba(105, 225, 71, 0.6), 0 0 48px rgba(105, 225, 71, 0.2); }
-}
-@keyframes dustDrift {
-  0% {
-    transform: translateY(0px) translateX(0px) rotate(0deg);
-  }
-  50% {
-    transform: translateY(-60px) translateX(15px) rotate(2deg);
-  }
-  100% {
-    transform: translateY(-120px) translateX(0px) rotate(0deg); /* Seamless loop tiling */
-  }
-}
-.animate-dust {
-  animation: dustDrift 8s linear infinite;
-}
-
-@keyframes projectorBreath {
-  0% {
-    opacity: 0.12;
-    transform: scale(0.98);
-  }
-  100% {
-    opacity: 0.22;
-    transform: scale(1.02);
-  }
-}
-.animate-projector-breath {
-  animation: projectorBreath 4s ease-in-out infinite alternate;
-}
-
 .fade-in {
   animation: fadeIn 0.5s ease forwards;
 }
@@ -262,14 +146,6 @@ html.has-custom-cursor select {
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: 8px;
-}
-
-/* ── Glow Effects ── */
-.glow-red, .glow-green {
-  box-shadow: 0 0 20px rgba(105, 225, 71, 0.3), 0 0 60px rgba(105, 225, 71, 0.1);
-}
-.glow-gold {
-  text-shadow: 0 0 20px rgba(245, 197, 24, 0.4), 0 0 60px rgba(245, 197, 24, 0.15);
 }
 
 /* ── Button polish: shine sweep (D) + icon bounce (E) ──
@@ -314,16 +190,16 @@ html.has-custom-cursor select {
   background:
     /* faint grain for real-glass micro-texture */
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.045'/%3E%3C/svg%3E"),
-    rgba(245, 239, 225, 0.5);
+    rgba(246, 245, 241, 0.6);
   -webkit-backdrop-filter: blur(20px) saturate(190%) brightness(1.06);
   backdrop-filter: blur(20px) saturate(190%) brightness(1.06);
   border: 1px solid rgba(255, 255, 255, 0.4);
-  box-shadow: 0 10px 30px rgba(26, 26, 26, 0.12);   /* soft float only — no bevels */
+  box-shadow: 0 10px 30px rgba(13, 13, 13, 0.14);   /* soft float only — no bevels */
 }
 .glass-dark {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)' opacity='0.05'/%3E%3C/svg%3E"),
-    rgba(59, 72, 86, 0.74);                          /* a touch more opaque, per feedback */
+    rgba(13, 13, 13, 0.78);                          /* a touch more opaque, per feedback */
   -webkit-backdrop-filter: blur(24px) saturate(195%) brightness(1.1);
   backdrop-filter: blur(24px) saturate(195%) brightness(1.1);
   border-top: 1px solid rgba(255, 255, 255, 0.08);   /* hairline separator only — no glossy bar */
@@ -331,8 +207,8 @@ html.has-custom-cursor select {
 /* Browsers without backdrop-filter (rare): fall back to a more opaque fill so
    text stays legible instead of floating on near-transparent glass. */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .glass { background: rgba(245, 239, 225, 0.92); }
-  .glass-dark { background: rgba(59, 72, 86, 0.95); }
+  .glass { background: rgba(246, 245, 241, 0.94); }
+  .glass-dark { background: rgba(13, 13, 13, 0.95); }
 }
 
 /* ── Input Base ── */
@@ -350,7 +226,7 @@ html.has-custom-cursor select {
   }
   input:focus, textarea:focus, select:focus {
     border-color: var(--color-accent-red);
-    box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.15);
+    box-shadow: 0 0 0 3px rgba(43, 63, 242, 0.18);
   }
 }
 

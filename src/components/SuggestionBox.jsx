@@ -16,7 +16,7 @@ const ReviewEditor = lazy(() => import('./ReviewEditor'));
  * 電影推薦箱 — a public "suggestion box". Visitors recommend a title for Kaiser
  * to watch/review; submissions land in an admin-only inbox and ping Discord.
  *
- * Light/cream theme (bg ~#F0EAD6, text #1A1A1A) — all copy uses dark text
+ * Light theme (near-white ground, ink text) — all copy uses dark text
  * tokens and inputs inherit the global cream input style.
  */
 
@@ -42,7 +42,7 @@ export default function SuggestionBox() {
   return (
     <button
       onClick={() => navigate('/suggestions')}
-      className="fx-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#D480C0] hover:bg-[#FE494A] hover:text-white text-black font-extrabold text-xs md:text-sm uppercase tracking-wider transition-all duration-300 border-none shadow-sm active:scale-95 cursor-pointer"
+      className="fx-btn inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[#ffb3de] hover:bg-[#2b3ff2] hover:text-white text-black font-extrabold text-xs md:text-sm uppercase tracking-wider transition-all duration-300 border-none shadow-sm active:scale-95 cursor-pointer"
     >
       <span className="btn-ico text-lg">{isAdmin ? '📥' : '🎬'}</span>
       {isAdmin ? t('inbox') : t('suggestBox')}
@@ -153,7 +153,7 @@ function SuggestForm({ onClose, page = false }) {
           {...pressFx}
           disabled={submitting || done}
           className={`fx-btn w-full py-3 rounded-full font-bold transition-colors disabled:opacity-60 border-none shadow-sm cursor-pointer ${
-            done ? 'bg-emerald-500 text-white' : 'bg-[#FE494A] hover:bg-[#ff5e5f] text-black'
+            done ? 'bg-emerald-500 text-white' : 'bg-[#ffb3de] hover:bg-[#ffc6e6] text-black'
           }`}
         >
           {done ? `✓ ${t('sentLabel')}` : submitting ? '...' : t('suggestSubmit')}
@@ -275,7 +275,7 @@ function Inbox({ password, onClose, page = false }) {
             onClick={() => setFilter(tab.key)}
             className={`flex-1 py-2 rounded-xl text-sm font-bold transition-colors cursor-pointer border ${
               filter === tab.key
-                ? 'bg-[#FE494A] text-white border-[#FE494A]'
+                ? 'bg-[#0d0d0d] text-white border-[#0d0d0d]'
                 : 'bg-bg-card text-text-muted border-border-subtle hover:text-text-primary'
             }`}
           >
@@ -313,7 +313,7 @@ function Inbox({ password, onClose, page = false }) {
                 </p>
                 <div className="flex gap-4 mt-2 items-center">
                   {it.status === 'adopted' ? (
-                    <button onClick={() => setCompose(movieOf(it))} className="text-sm font-bold text-[#FE494A] hover:opacity-70 bg-transparent border-none cursor-pointer p-0">
+                    <button onClick={() => setCompose(movieOf(it))} className="text-sm font-bold text-[#2b3ff2] hover:opacity-70 bg-transparent border-none cursor-pointer p-0">
                       ✍️ {t('inboxWrite')}
                     </button>
                   ) : (
@@ -326,7 +326,7 @@ function Inbox({ password, onClose, page = false }) {
                       {t('inboxDismiss')}
                     </button>
                   )}
-                  <button onClick={() => remove(it.id)} className="text-sm font-bold text-[#FE494A] hover:opacity-70 bg-transparent border-none cursor-pointer p-0 ml-auto">
+                  <button onClick={() => remove(it.id)} className="text-sm font-bold text-[#2b3ff2] hover:opacity-70 bg-transparent border-none cursor-pointer p-0 ml-auto">
                     🗑 {t('inboxDelete')}
                   </button>
                 </div>
