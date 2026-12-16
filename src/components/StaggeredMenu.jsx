@@ -3,6 +3,8 @@ import { gsap } from 'gsap';
 import { useNavigate, useLocation } from 'react-router';
 import { useLanguage } from './LanguageContext';
 import { useAdmin } from './AdminAuth';
+import { useToast } from './Toast';
+import { downloadBackup } from '../utils/exportBackup';
 import { setMenuElementsVisible } from '../utils/menuMotion';
 import './StaggeredMenu.css';
 
@@ -26,7 +28,8 @@ export default function StaggeredMenu({
   searchOpen = false,
 }) {
   const { t } = useLanguage();
-  const { isAdmin } = useAdmin();
+  const { isAdmin, requireAuth } = useAdmin();
+  const { addToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -61,6 +64,25 @@ export default function StaggeredMenu({
     else navigate('/', { state: { openEditor: true } });
   };
 
+  // One tap saves every table as a JSON file — the only copy of the data
+  // outside the database, so it reports exactly what it wrote.
+  const exportAll = () => {
+    requireAuth(async (token) => {
+      try {
+        const summary = await downloadBackup(token);
+        addToast(
+          (t('exportDone') || '已匯出 {reviews} 篇影評、{watches} 筆觀看紀錄')
+            .replace('{reviews}', summary.reviews)
+            .replace('{watches}', summary.watches),
+          'success',
+        );
+      } catch (error) {
+        console.error('Failed to export backup:', error);
+        addToast(t('exportFailed') || '匯出失敗，請再試一次', 'error');
+      }
+    });
+  };
+
   const items = [
     { key: 'home', label: t('navHome') || '首頁', action: goHome },
     { key: 'search', label: t('navSearch') || '搜尋', action: goSearch },
@@ -74,6 +96,7 @@ export default function StaggeredMenu({
 
   if (isAdmin) {
     items.push({ key: 'add', label: t('addReview'), action: goAddReview });
+    items.push({ key: 'export', label: t('exportAll') || '匯出全部資料', action: exportAll });
   }
   // Where you actually ARE — not just the URL. Search is an overlay on top of
   // the feed, so the path is still "/" while you're searching; keying off the
