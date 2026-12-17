@@ -2,20 +2,36 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { apiGet } from './client.js';
 import { onInvalidate } from '../utils/apiCache.js';
 import { taipeiToday } from '../lib/dates.js';
+import { keepLibrary, readKeptLibrary } from './libraryCache.js';
 
 const LibraryContext = createContext(null);
 
 // Coming back to the tab re-reads the library, but not more often than this.
 const FOREGROUND_GAP_MS = 60 * 1000;
 
+function storage() {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * The one copy of /api/library the whole site shares. It is fetched once; after that
  * `reload()` refreshes it in place. A refresh never drops back to 'loading' and never
  * replaces good data with an error, so a page on screen does not flicker or empty out.
+ *
+ * A returning visitor starts on the answer kept from last time, so the first screen is
+ * there before the server has said anything; the fresh answer then replaces it in place.
+ * Today's date is never taken from the kept answer.
  */
 export function LibraryProvider({ children }) {
-  const [state, setState] = useState({ status: 'loading', items: [], today: taipeiToday(), error: null });
-  const lastBody = useRef('');
+  const [kept] = useState(() => readKeptLibrary(storage()));
+  const [state, setState] = useState(() => (kept
+    ? { status: 'ready', items: kept.data.items, today: taipeiToday(), error: null }
+    : { status: 'loading', items: [], today: taipeiToday(), error: null }));
+  const lastBody = useRef(kept ? kept.body : '');
   const lastLoadedAt = useRef(0);
   const inFlight = useRef(null);
 
@@ -32,6 +48,7 @@ export function LibraryProvider({ children }) {
           return;
         }
         lastBody.current = body;
+        keepLibrary(storage(), body);
         setState({ status: 'ready', items, today: data?.today || taipeiToday(), error: null });
       })
       .catch((error) => {

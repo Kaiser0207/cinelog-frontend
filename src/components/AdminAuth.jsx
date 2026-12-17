@@ -11,18 +11,44 @@ const TOKEN_KEY = 'cinelog_admin_token';
 // in localStorage means a token can outlive its 7-day TTL; without this check the
 // UI would think it's logged in while every admin API call 403s. We only read the
 // `exp` claim (no signature check — the server still verifies on every request).
+// A browser set to block all site data throws on the very mention of localStorage. The
+// site must still open for such a visitor; signing in then simply lasts for the visit.
+const stored = {
+  get() {
+    try {
+      return window.localStorage.getItem(TOKEN_KEY);
+    } catch {
+      return null;
+    }
+  },
+  set(value) {
+    try {
+      window.localStorage.setItem(TOKEN_KEY, value);
+    } catch {
+      /* not kept */
+    }
+  },
+  drop() {
+    try {
+      window.localStorage.removeItem(TOKEN_KEY);
+    } catch {
+      /* nothing to drop */
+    }
+  },
+};
+
 function readValidToken() {
-  const token = localStorage.getItem(TOKEN_KEY);
+  const token = stored.get();
   if (!token) return '';
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
     if (payload.exp && payload.exp * 1000 < Date.now()) {
-      localStorage.removeItem(TOKEN_KEY);
+      stored.drop();
       return '';
     }
   } catch {
     // Malformed token — drop it and force a fresh login.
-    localStorage.removeItem(TOKEN_KEY);
+    stored.drop();
     return '';
   }
   return token;
@@ -54,7 +80,7 @@ export function AdminProvider({ children }) {
   const handleVerified = useCallback((pw) => {
     setPassword(pw);
     setIsAdmin(true);
-    localStorage.setItem(TOKEN_KEY, pw);
+    stored.set(pw);
     setShowModal(false);
     if (pendingAction) {
       pendingAction(pw);
@@ -66,7 +92,7 @@ export function AdminProvider({ children }) {
     setPassword('');
     setIsAdmin(false);
     forgetInbox();
-    localStorage.removeItem(TOKEN_KEY);
+    stored.drop();
   }, []);
 
   // For a session the server no longer accepts: forget it and ask for the password again.
@@ -82,7 +108,7 @@ export function AdminProvider({ children }) {
   const [expired, setExpired] = useState(false);
   useEffect(() => {
     const onRejected = (event) => {
-      if (!event.detail || event.detail !== localStorage.getItem(TOKEN_KEY)) return;
+      if (!event.detail || event.detail !== stored.get()) return;
       setExpired(true);
       setShowDeviceManager(false);
       reauth();
