@@ -68,9 +68,10 @@ function SuggestForm() {
         <section className="sg-hero" data-tone="cobalt">
           <TopBar />
           <p className="sg-kicker cr-mono">{t('suggestions.doneKicker')}</p>
-          <h1 className="sg-title" data-cjk={cjkAttr(t('suggestions.doneTitle'))}>{t('suggestions.doneTitle')}</h1>
-          <p className="sg-lead" role="status">{t('suggestions.doneBody', { title: sentTitle })}</p>
-          <div className="sg-done-actions">
+          {/* The one moment on this page that moves: the answer rises in, a beat apart. */}
+          <h1 className="sg-title cr-rise-in" data-cjk={cjkAttr(t('suggestions.doneTitle'))}>{t('suggestions.doneTitle')}</h1>
+          <p className="sg-lead cr-rise-in" style={{ '--i': 1 }} role="status">{t('suggestions.doneBody', { title: sentTitle })}</p>
+          <div className="sg-done-actions cr-rise-in" style={{ '--i': 2 }}>
             <Cta onClick={again}>{t('suggestions.again')}</Cta>
             <Cta as={Link} to="/" variant="ghost">{t('suggestions.home')}</Cta>
           </div>
