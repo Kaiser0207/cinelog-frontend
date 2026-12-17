@@ -1,0 +1,64 @@
+/* Which episodes: season chips, episode chips, or typed numbers. Drawn on ink. */
+.ep { display: flex; flex-direction: column; gap: 12px; }
+.ep-seasons { display: flex; flex-wrap: wrap; gap: 8px; }
+.ep-seasons > button {
+  min-height: 36px;
+  padding: 6px 14px;
+  border: 1.5px solid currentColor;
+  border-radius: var(--r-pill);
+  background: none;
+  color: inherit;
+  font: 700 13px/1.4 var(--cjk);
+  cursor: pointer;
+}
+.ep-seasons > button[aria-checked="true"] { border-color: var(--paper); background: var(--paper); color: var(--ink); }
+.ep-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.ep-grid > button {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 1;
+  border: 1.5px solid color-mix(in srgb, var(--paper) 45%, transparent);
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  font: 900 22px/1 var(--disp);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: transform var(--dur-tap) var(--ease-out);
+}
+/* Watched on an earlier day: filled dim, so what is left to watch stands out. */
+.ep-grid > button[data-seen] { border-color: transparent; background: #2c2c2e; color: color-mix(in srgb, var(--paper) 55%, transparent); }
+.ep-grid > button[aria-pressed="true"] { border-color: var(--pink); background: var(--pink); color: var(--ink); }
+.ep-grid > button:active { transform: scale(.92); }
+.ep-sum { font: 500 14px/1.5 var(--cjk); }
+.ep-switch {
+  align-self: flex-start;
+  margin-top: -6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: 500 13px/1.4 var(--cjk);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: .7;
+  cursor: pointer;
+}
+.ep-typed { display: flex; gap: 12px; }
+.ep-typed > label { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
+.ep-typed span { opacity: .65; }
+.ep-typed input {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 0 10px;
+  border: 0;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  /* 16px or more, or an iPhone zooms the page when the field is tapped. */
+  font: 900 28px/1.1 var(--disp);
+  appearance: textfield;
+}
+.ep-typed input::placeholder { color: inherit; opacity: .3; }
+.ep-typed input::-webkit-outer-spin-button, .ep-typed input::-webkit-inner-spin-button { appearance: none; margin: 0; }

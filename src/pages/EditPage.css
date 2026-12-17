@@ -107,6 +107,7 @@
 .ed-chip:active { transform: scale(.97); }
 .ed-chip:disabled, .ed-chip[data-busy] { opacity: .4; cursor: default; }
 .ed-chip[data-danger] { border-color: var(--pink); background: var(--pink); color: var(--ink); }
+.ed-chip[data-main] { border-color: var(--paper); background: var(--paper); color: var(--ink); }
 .ed-chip[aria-checked="true"] { border-color: var(--sticker); background: var(--sticker); color: var(--ink); }
 .ed-confirm { display: flex; flex-wrap: wrap; gap: 8px; }
 
@@ -322,6 +323,9 @@
   font: 400 20px/1 var(--cjk);
   cursor: pointer;
 }
+.ed-acts { display: flex; flex: none; gap: 8px; }
+/* Changing one watch: the row opens downwards, its day and episodes on the full width. */
+.ed-watch-edit { display: grid; flex-basis: 100%; gap: 14px; min-width: 0; padding: 6px 0 12px; }
 .ed-add-day {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   backdropChoices, blockedKey, buildUpdate, canSwitchMode, cleanScore, computeTotal, draftKey, draftPayload, formFromDraft,
   formFromReview, isDirty, localDraftKey, partsReady, pickDraft, previewQuery, roundTenth, samePreview, saveErrorKey, startParts, thumbUrl,
-  watchRows,
+  seenElsewhere, watchDraft, watchEditBody, watchEditProblem, watchRows,
 } from '../src/components/editor/editModel.js';
 
 const FILM = {
@@ -192,6 +192,58 @@ test('watches are listed newest first with their episodes', () => {
     { id: 3, date: '2026-12-14', run: null },
   ]);
   assert.deepEqual(watchRows(null), []);
+});
+
+test('a watch can be saved once something real has changed', () => {
+  const film = [{ id: 50, date: '2026-12-16', run: null }, { id: 48, date: '2026-12-01', run: null }];
+  const today = '2026-12-18';
+  const [first] = film;
+  assert.deepEqual(watchDraft(first), { date: '2026-12-16', season: null, range: null });
+  assert.equal(watchEditProblem(first, watchDraft(first), film, today), 'same');
+  assert.equal(watchEditProblem(first, { date: '2026-12-15', season: null, range: null }, film, today), '');
+  assert.equal(watchEditProblem(first, { date: '2026-12-18', season: null, range: null }, film, today), '');
+  // No day, half a day, or a day still to come.
+  for (const date of ['', '2026-12', '2026-12-19']) {
+    assert.equal(watchEditProblem(first, { date, season: null, range: null }, film, today), 'day', date);
+  }
+  // A film is on a day once.
+  assert.equal(watchEditProblem(first, { date: '2026-12-01', season: null, range: null }, film, today), 'taken');
+  assert.deepEqual(watchEditBody({ date: '2026-12-15', season: null, range: null }), { watched_date: '2026-12-15' });
+  // A season left over from the picker is not sent without episodes.
+  assert.deepEqual(watchEditBody({ date: '2026-12-15', season: 1, range: null }), { watched_date: '2026-12-15' });
+});
+
+test('a series watch keeps its episodes, and runs may share a day', () => {
+  const rows = [
+    { id: 1, date: '2026-12-16', run: { season: 1, from: 5, to: 9 } },
+    { id: 2, date: '2026-12-15', run: { season: 1, from: 1, to: 4 } },
+    { id: 3, date: '2026-12-14', run: null },
+  ];
+  const today = '2026-12-18';
+  const [late, early, bare] = rows;
+  assert.deepEqual(watchDraft(late), { date: '2026-12-16', season: 1, range: { from: 5, to: 9 } });
+  assert.equal(watchEditProblem(late, watchDraft(late), rows, today), 'same');
+  assert.equal(watchEditProblem(late, { date: '2026-12-16', season: 1, range: { from: 5, to: 8 } }, rows, today), '');
+  assert.equal(watchEditProblem(late, { date: '2026-12-16', season: 2, range: { from: 5, to: 9 } }, rows, today), '');
+  // Tapping another season clears the pick: nothing to save until episodes are chosen again.
+  assert.equal(watchEditProblem(late, { date: '2026-12-16', season: 2, range: null }, rows, today), 'episodes');
+  // Onto a day that already has a run: allowed, the server joins what touches.
+  assert.equal(watchEditProblem(early, { date: '2026-12-16', season: 1, range: { from: 1, to: 4 } }, rows, today), '');
+
+  // A record without episodes: the day alone, or episodes for the first time.
+  assert.equal(watchEditProblem(bare, { date: '2026-12-14', season: 1, range: null }, rows, today), 'same');
+  assert.equal(watchEditProblem(bare, { date: '2026-12-13', season: 1, range: null }, rows, today), '');
+  assert.equal(watchEditProblem(bare, { date: '2026-12-15', season: 1, range: null }, rows, today), 'taken');
+  assert.equal(watchEditProblem(bare, { date: '2026-12-15', season: 1, range: { from: 5, to: 5 } }, rows, today), '');
+  assert.deepEqual(
+    watchEditBody({ date: '2026-12-15', season: 0, range: { from: 2, to: 3 } }),
+    { watched_date: '2026-12-15', season: 0, episode_from: 2, episode_to: 3 },
+  );
+
+  assert.deepEqual([...seenElsewhere(rows, 1, 1)], [1, 2, 3, 4]);
+  assert.deepEqual([...seenElsewhere(rows, 2, 1)], [5, 6, 7, 8, 9]);
+  assert.deepEqual([...seenElsewhere(rows, 1, 2)], []);
+  assert.deepEqual([...seenElsewhere(null, 1, 1)], []);
 });
 
 test('each kind of failed save gets its own message', () => {

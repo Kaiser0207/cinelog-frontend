@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/index.jsx';
 import { chipCount, tapEpisode, typedRange } from './addModel.js';
+import './episodePicker.css';
 
 /**
  * Which episodes were watched: a season, then a run of episodes.
@@ -69,7 +70,7 @@ export default function EpisodePicker({ seasons, season, onSeason, range, onRang
           : t(count > 0 ? 'add.pickHint' : 'add.typeHint')}
       </p>
       {canSwitch ? (
-        <button type="button" className="ad-change ep-switch" onClick={() => setTyping((on) => !on)}>
+        <button type="button" className="ep-switch" onClick={() => setTyping((on) => !on)}>
           {t(typing ? 'add.backToChips' : 'add.typeInstead')}
         </button>
       ) : null}

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { adminToken, apiGet, apiSend, apiUrl } from '../api/client.js';
+import { seasonList } from '../components/add/addModel.js';
+import EpisodePicker from '../components/add/EpisodePicker.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import {
   PARTS, SCORE_REST, backdropChoices, blockedKey, buildUpdate, canSwitchMode, cleanScore, computeTotal, draftKey, formFromReview, isDirty,
-  isSeries, pickDraft, saveErrorKey, startParts, thumbUrl, watchRows,
+  isSeries, pickDraft, saveErrorKey, seenElsewhere, startParts, thumbUrl, watchDraft, watchEditBody, watchEditProblem, watchRows,
 } from '../components/editor/editModel.js';
 import MusicPicker from '../components/editor/MusicPicker.jsx';
 import { clearLocalDraft, deleteServerDraft, readLocalDraft, useDraft } from '../components/editor/useDraft.js';
@@ -121,30 +123,85 @@ function ScoreRow({ label, sliderLabel, value, onChange, step, big = false }) {
   );
 }
 
+/** The pencil on a watch's "change" button. */
+function Pencil() {
+  return (
+    <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M11.2 2.3l2.5 2.5-8 8-3.2.7.7-3.2z" />
+      <path d="M9.6 3.9l2.5 2.5" />
+    </svg>
+  );
+}
+
+/** One watch being changed: its day, and for a series its episodes. */
+function WatchEditor({ row, rows, seasons, series, busy, onSave, onCancel }) {
+  const { t } = useLanguage();
+  const today = taipeiToday();
+  const [draft, setDraft] = useState(() => watchDraft(row));
+  // A record with no episodes yet starts on the first season when some are picked.
+  const season = draft.season ?? seasons[0]?.season_number ?? 1;
+  const whole = { ...draft, season };
+  const problem = watchEditProblem(row, whole, rows, today);
+
+  return (
+    <div className="ed-watch-edit">
+      <input
+        className="ed-date"
+        type="date"
+        aria-label={t('edit.watchDayLabel')}
+        value={draft.date}
+        max={today}
+        onChange={(event) => setDraft((current) => ({ ...current, date: event.target.value }))}
+      />
+      {series ? (
+        <EpisodePicker
+          seasons={seasons}
+          season={season}
+          onSeason={(next, keepRange) => setDraft((current) => ({ ...current, season: next, range: keepRange ? current.range : null }))}
+          range={draft.range}
+          onRange={(range) => setDraft((current) => ({ ...current, season, range }))}
+          watched={seenElsewhere(rows, row.id, season)}
+        />
+      ) : null}
+      {problem === 'taken' ? <p className="ed-note" role="status">{t('edit.watchAlready')}</p> : null}
+      <span className="ed-confirm">
+        <button type="button" className="ed-chip" data-main="" disabled={busy || Boolean(problem)} onClick={() => onSave(watchEditBody(whole))}>
+          {t('edit.watchSave')}
+        </button>
+        <button type="button" className="ed-chip" disabled={busy} onClick={onCancel}>{t('edit.watchKeep')}</button>
+      </span>
+    </div>
+  );
+}
+
 function Watches({ review, onChanged }) {
   const { t, lang } = useLanguage();
   const { addToast } = useToast();
   const series = isSeries(review);
   const rows = watchRows(review);
+  const seasons = useMemo(() => seasonList(review.movie?.seasons), [review.movie?.seasons]);
   const today = taipeiToday();
   const [day, setDay] = useState('');
   const [confirming, setConfirming] = useState(null);
+  const [editing, setEditing] = useState(null);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
 
+  // `done` is the words of the toast, or a function of the answer that gives them.
   const run = async (work, done) => {
     if (busy) return false;
     setBusy(true);
     setNote('');
     let ok = true;
     try {
-      await work();
-      addToast(done, 'success');
+      const answer = await work();
+      addToast(typeof done === 'function' ? done(answer) : done, 'success');
       setConfirming(null);
+      setEditing(null);
       await onChanged();
-    } catch {
+    } catch (error) {
       ok = false;
-      setNote(t('edit.watchFailed'));
+      setNote(t(error?.status === 409 ? 'edit.watchAlready' : 'edit.watchFailed'));
     }
     setBusy(false);
     return ok;
@@ -158,6 +215,10 @@ function Watches({ review, onChanged }) {
     run(() => apiSend('POST', '/api/log', { tmdb_id: review.movie.tmdb_id, watched_date: day }), t('edit.watchAdded', { date: formatDay(day, lang, { year: true }) }))
       .then((ok) => { if (ok) setDay(''); });
   };
+  const change = (row, body) => run(
+    () => apiSend('PUT', `/api/reviews/${review.id}/watch/${row.id}`, body),
+    (answer) => t(answer?.joined ? 'edit.watchJoined' : 'edit.watchChanged', { date: formatDay(body.watched_date, lang, { year: true }) }),
+  );
   const title = review.movie?.title || '';
 
   return (
@@ -172,7 +233,17 @@ function Watches({ review, onChanged }) {
                 <b>{date}</b>
                 {series ? <span className="cr-mono">{row.run ? formatEpisodeRun(row.run, lang) : t('edit.watchNoEpisodes')}</span> : null}
               </p>
-              {confirming === row.id ? (
+              {editing === row.id ? (
+                <WatchEditor
+                  row={row}
+                  rows={rows}
+                  seasons={seasons}
+                  series={series}
+                  busy={busy}
+                  onSave={(body) => change(row, body)}
+                  onCancel={() => { setEditing(null); setNote(''); }}
+                />
+              ) : confirming === row.id ? (
                 <span className="ed-confirm">
                   <button
                     type="button"
@@ -186,21 +257,23 @@ function Watches({ review, onChanged }) {
                   <button type="button" className="ed-chip" disabled={busy} onClick={() => setConfirming(null)}>{t('edit.watchDeleteCancel')}</button>
                 </span>
               ) : (
-                <button type="button" className="ed-x" aria-label={t('edit.watchDelete', { date })} onClick={() => setConfirming(row.id)}>
-                  <span aria-hidden="true">×</span>
-                </button>
+                <span className="ed-acts">
+                  <button type="button" className="ed-x" aria-label={t('edit.watchEdit', { date })} onClick={() => { setEditing(row.id); setConfirming(null); setNote(''); }}>
+                    <Pencil />
+                  </button>
+                  <button type="button" className="ed-x" aria-label={t('edit.watchDelete', { date })} onClick={() => { setConfirming(row.id); setEditing(null); }}>
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </span>
               )}
             </li>
           );
         })}
       </ul>
       {series ? (
-        <>
-          <Cta as={Link} variant="ghost" className="ed-second" to={`/add?tmdb=${review.movie.tmdb_id}&type=tv&q=${encodeURIComponent(title)}`}>
-            {t('edit.watchAddSeries')}
-          </Cta>
-          <p className="ed-note">{t('edit.watchSeriesHint')}</p>
-        </>
+        <Cta as={Link} variant="ghost" className="ed-second" to={`/add?tmdb=${review.movie.tmdb_id}&type=tv&q=${encodeURIComponent(title)}`}>
+          {t('edit.watchAddSeries')}
+        </Cta>
       ) : (
         <div className="ed-add-day">
           <input className="ed-date" type="date" aria-label={t('edit.watchAddLabel')} value={day} max={today} onChange={(event) => { setDay(event.target.value); setNote(''); }} />

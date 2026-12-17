@@ -217,6 +217,48 @@ export function watchRows(review) {
     .sort((a, b) => (a.date === b.date ? a.id - b.id : a.date < b.date ? 1 : -1));
 }
 
+/** What the editor of one watch starts from: the record as it reads now. */
+export function watchDraft(row) {
+  return { date: row.date, season: row.run ? row.run.season : null, range: row.run ? { from: row.run.from, to: row.run.to } : null };
+}
+
+const sameRun = (run, draft) => (run
+  ? Boolean(draft.range) && run.season === draft.season && run.from === draft.range.from && run.to === draft.range.to
+  : !draft.range);
+
+/**
+ * What stands in the way of saving a changed watch: '' when it can be saved.
+ *   'same'     nothing was changed
+ *   'day'      no day, or a day that has not come yet
+ *   'episodes' the record named its episodes and now names none
+ *   'taken'    a record without episodes cannot share a day with another record
+ * A run of episodes may land on a day that has other runs: the server joins what touches.
+ */
+export function watchEditProblem(row, draft, rows, today) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(draft.date || '') || draft.date > today) return 'day';
+  if (row.run && !draft.range) return 'episodes';
+  if (draft.date === row.date && sameRun(row.run, draft)) return 'same';
+  if (!draft.range && (rows || []).some((other) => other.id !== row.id && other.date === draft.date)) return 'taken';
+  return '';
+}
+
+/** What saving a changed watch sends. */
+export function watchEditBody(draft) {
+  return draft.range
+    ? { watched_date: draft.date, season: draft.season, episode_from: draft.range.from, episode_to: draft.range.to }
+    : { watched_date: draft.date };
+}
+
+/** Episodes of a season that the other records already cover, so the picker can mark them. */
+export function seenElsewhere(rows, id, season) {
+  const seen = new Set();
+  for (const row of rows || []) {
+    if (row.id === id || !row.run || row.run.season !== season) continue;
+    for (let number = row.run.from; number <= row.run.to; number += 1) seen.add(number);
+  }
+  return seen;
+}
+
 /** Which message a failed save shows. */
 export function saveErrorKey(error) {
   const status = error?.status;
