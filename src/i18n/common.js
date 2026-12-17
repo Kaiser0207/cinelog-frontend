@@ -8,7 +8,7 @@ export default {
     tabDiary: '日誌',
     tabSearch: '搜尋',
     tabStats: '統計',
-    tabAdd: '記一筆',
+    tabAdd: '新增',
 
     // Menu
     menu: '選單',
@@ -130,7 +130,7 @@ export default {
     tabDiary: 'Diary',
     tabSearch: 'Search',
     tabStats: 'Stats',
-    tabAdd: 'Log a film',
+    tabAdd: 'Add',
 
     menu: 'Menu',
     menuClose: 'Close',

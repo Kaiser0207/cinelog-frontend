@@ -10,13 +10,14 @@ const ICONS = {
   diary: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16M9 3v4M15 3v4" /></>,
   search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>,
   stats: <path d="M5 20V11M12 20V5M19 20v-6" />,
+  add: <path d="M12 5v14M5 12h14" />,
 };
-const LABELS = { home: 'tabHome', diary: 'tabDiary', search: 'tabSearch', stats: 'tabStats' };
+const LABELS = { home: 'tabHome', diary: 'tabDiary', search: 'tabSearch', stats: 'tabStats', add: 'tabAdd' };
 const ADD = { key: 'add', path: '/add' };
 
 /**
- * The floating bar at the bottom: home, diary, search, stats, and for the admin a plus
- * in the middle. The selected ground slides like liquid. On pages that belong to no
+ * The floating bar at the bottom: home, diary, search, stats, and for the admin "add"
+ * in the middle, drawn like the other four. The selected ground slides like liquid. On pages that belong to no
  * tab the bar stays but nothing is lit; on full-screen pages it slides away.
  */
 export default function TabBar() {
@@ -40,15 +41,6 @@ export default function TabBar() {
       <Liquid index={index} count={tabs.length} />
       {tabs.map((tab) => {
         const current = tab.key === meta.tab ? 'page' : undefined;
-        if (tab.key === 'add') {
-          return (
-            <Link key="add" to="/add" className="cr-tab cr-tab-plus" aria-label={t('tabAdd')} aria-current={current}>
-              <i>
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18" /></svg>
-              </i>
-            </Link>
-          );
-        }
         return (
           <Link key={tab.key} to={tab.path} className="cr-tab" aria-current={current} onClick={onTap(tab)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">{ICONS[tab.key]}</svg>

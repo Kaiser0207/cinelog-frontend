@@ -101,27 +101,6 @@
 }
 .cr-tab:active svg { transform: scale(.86); }
 .cr-tab:focus-visible { outline-color: var(--paper); outline-offset: -3px; }
-.cr-tab-plus {
-  place-items: center;
-  align-content: center;
-  padding: 0;
-}
-.cr-tab-plus i {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  border-radius: 50%;
-  background: var(--paper);
-  color: var(--ink);
-  transition: transform .2s, background-color .3s .08s;
-}
-/* On the quick-log page the pink selection sits under this tab like under any other.
-   The white disc steps aside, or it would read as a pink ring around a white button. */
-.cr-tab-plus[aria-current="page"] i { background-color: transparent; }
-.cr-tab-plus svg { width: 28px; height: 28px; stroke-width: 1.4; }
-.cr-tab-plus:active i { transform: scale(.88) rotate(90deg); }
-.cr-tab-plus:active svg { transform: none; }
 
 /* ── Top bar and wordmark ── */
 .cr-topbar {
@@ -248,7 +227,7 @@
   .cr-tabbar[data-hidden] { transform: translateX(-50%); }
   .cr-menu { animation-duration: var(--dur-fade) !important; }
   .cr-menu-panel { animation: none; }
-  .cr-tab:active svg, .cr-tab-plus:active i { transform: none; }
+  .cr-tab:active svg { transform: none; }
 }
 
 /* ── Placeholder page (until each page is built) ── */
