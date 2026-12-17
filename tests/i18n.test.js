@@ -61,7 +61,7 @@ test('placeholders are filled; unknown ones are left alone', () => {
 test('every string file has the same keys in both languages', async () => {
   const dir = new URL('../src/i18n/', import.meta.url);
   const files = readdirSync(dir).filter((name) => name.endsWith('.js') && name !== 'strings.js');
-  assert.ok(files.includes('common.js') && files.length === 14, `found ${files.join(', ')}`);
+  assert.ok(files.includes('common.js') && files.length === 15, `found ${files.join(', ')}`);
   for (const name of files) {
     const strings = (await import(new URL(name, dir))).default;
     assert.deepEqual(Object.keys(strings.en).sort(), Object.keys(strings.zh).sort(), name);
