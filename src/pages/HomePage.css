@@ -30,6 +30,29 @@
   padding: 22px var(--gutter) 10px;
 }
 .hm-label h2 { font: inherit; letter-spacing: inherit; }
+/* Two words to choose between: the one in force is solid, the other faint. */
+.hm-pick {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-right: auto;
+}
+.hm-pick > span { opacity: .35; }
+.hm-pick > button {
+  /* Taller than it looks, so a thumb finds it; the row keeps its height. */
+  margin: -10px 0;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  opacity: .4;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hm-pick > button[aria-pressed="true"] { opacity: 1; }
+.hm-all { color: inherit; text-underline-offset: 3px; }
 .hm-film {
   display: block;
   padding: 10px 10px 18px;
@@ -62,8 +85,10 @@
 .hm-film-date {
   display: flex;
   justify-content: center;
+  gap: 6px;
   margin: 22px 0 6px;
 }
+.hm-film-featured { --pill-bg: var(--ct); --pill-fg: var(--c); }
 .hm-film-kind { display: block; }
 .hm-film-title {
   /* 14px under the title, less the room the shared title keeps for descenders. */

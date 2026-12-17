@@ -61,6 +61,14 @@
   position: relative;
   z-index: 9;
 }
+/* The line over the title; a featured film has a small tag in front of it. */
+.cs-kind {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+.cs-kind > .cr-pill { padding: 4px 10px; }
 .cs-title {
   /* 10px under the title, less the room the shared title keeps for descenders. */
   margin: 6px 0 calc(10px - .08em);

@@ -22,6 +22,16 @@ export function byRecent(items) {
   });
 }
 
+// The titles marked as featured, most recently watched first.
+export function featuredFilms(items) {
+  return byRecent(items).filter((item) => item?.is_featured && lastWatch(item));
+}
+
+// What the top of home lists: 'recent' unless the address asks for 'featured'.
+export function parseShow(value) {
+  return value === 'featured' ? 'featured' : 'recent';
+}
+
 // The last `count` films watched. A film without a watch date is never one of them.
 export function recentFilms(items, count = 3) {
   return byRecent(items).filter((item) => lastWatch(item)).slice(0, count);

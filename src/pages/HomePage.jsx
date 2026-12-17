@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useLibrary } from '../api/library.jsx';
 import { useLanguage } from '../i18n/index.jsx';
 import { avoidClash } from '../lib/colors.js';
@@ -15,7 +15,7 @@ import { Empty } from '../components/shared/StateViews.jsx';
 import { warmCase } from '../components/case/warmCase.js';
 import Shelf from '../components/shelf/Shelf.jsx';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
-import { byRecent, lastWatch, pickMonth, recentFilms, watchesInMonth } from '../components/shelf/homeModel.js';
+import { byRecent, featuredFilms, lastWatch, parseShow, pickMonth, recentFilms, watchesInMonth } from '../components/shelf/homeModel.js';
 import SiteFooter from '../components/shell/SiteFooter.jsx';
 import { TopBar } from '../components/shell/TopMenu.jsx';
 import './HomePage.css';
@@ -36,8 +36,12 @@ let hasEntered = false;
 // The three blocks have finished rising by then (0.3s, the last one 0.14s behind).
 const ENTRANCE_MS = 520;
 
-// One of the last three films watched: a block in the film's own colour.
-function RecentFilm({ item, vars, index, rise }) {
+// How many films the top of home lists.
+const LISTED = 3;
+
+// One of the listed films: a block in the film's own colour. `mark` says to show that
+// the film is a featured one (pointless in the list that holds nothing else).
+function RecentFilm({ item, vars, index, rise, mark }) {
   const { t, lang } = useLanguage();
   const still = stillUrl(item, 780) || tmdb(item.poster_path, 780);
   const score = formatScore(item.total_score);
@@ -52,7 +56,10 @@ function RecentFilm({ item, vars, index, rise }) {
           {still ? <img src={still} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /> : null}
           <span className="hm-still-no cr-mono" aria-hidden="true">{two(index + 1)}</span>
         </span>
-        <span className="hm-film-date"><Pill variant="line">{formatDay(lastWatch(item), lang)}</Pill></span>
+        <span className="hm-film-date">
+          <Pill variant="line">{formatDay(lastWatch(item), lang)}</Pill>
+          {mark && item.is_featured ? <Pill className="hm-film-featured">{t('home.featuredTag')}</Pill> : null}
+        </span>
         <span className="hm-film-kind cr-mono">
           {item.genres?.length ? `${genreNames(item.genres, lang).join('・')}${GAP}` : ''}{mediaLabel(item, t)}
         </span>
@@ -124,7 +131,23 @@ function MonthBlock({ items, today }) {
 export default function HomePage() {
   const { t } = useLanguage();
   const { items, today } = useLibrary();
-  const recent = useMemo(() => avoidClash(recentFilms(items, 3)), [items]);
+  const [params, setParams] = useSearchParams();
+  const featured = useMemo(() => featuredFilms(items), [items]);
+  // The visitor's choice of list lives in the address, so coming back keeps it. With
+  // nothing featured there is nothing to choose.
+  const show = featured.length ? parseShow(params.get('show')) : 'recent';
+  const recent = useMemo(
+    () => avoidClash(show === 'featured' ? featured.slice(0, LISTED) : recentFilms(items, LISTED)),
+    [items, featured, show],
+  );
+  const choose = (value) => {
+    setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (value === 'featured') next.set('show', 'featured');
+      else next.delete('show');
+      return next;
+    }, { replace: true });
+  };
   const shelf = useMemo(() => byRecent(items), [items]);
   const rise = useRef(!hasEntered).current;
   useEffect(() => { hasEntered = true; }, []);
@@ -165,10 +188,25 @@ export default function HomePage() {
           {recent.length > 0 && (
             <section aria-labelledby="hm-recent-title">
               <div className="hm-label cr-mono">
-                <h2 id="hm-recent-title">{t('home.recentLabel')}</h2>
-                <span aria-hidden="true">{recent.length > 1 ? `01 — ${two(recent.length)}` : '01'}</span>
+                <h2 id="hm-recent-title" className={featured.length ? 'cr-sr' : undefined}>
+                  {show === 'featured' ? t('home.featuredLabel') : t('home.recentLabel')}
+                </h2>
+                {featured.length ? (
+                  <div className="hm-pick" role="group" aria-label={t('home.showLabel')}>
+                    <button type="button" aria-pressed={show === 'recent'} onClick={() => choose('recent')}>{t('home.recentLabel')}</button>
+                    <span aria-hidden="true">／</span>
+                    <button type="button" aria-pressed={show === 'featured'} onClick={() => choose('featured')}>{t('home.featuredLabel')}</button>
+                  </div>
+                ) : null}
+                {show === 'featured' && featured.length > LISTED ? (
+                  <Link className="hm-all" to="/search?flt=featured" onClick={ignoreRepeat}>{t('home.featuredAll', { n: featured.length })}</Link>
+                ) : (
+                  <span aria-hidden="true">{recent.length > 1 ? `01 — ${two(recent.length)}` : '01'}</span>
+                )}
               </div>
-              {recent.map(({ item, vars }, index) => <RecentFilm key={item.id} item={item} vars={vars} index={index} rise={rise} />)}
+              {recent.map(({ item, vars }, index) => (
+                <RecentFilm key={item.id} item={item} vars={vars} index={index} rise={rise} mark={show !== 'featured'} />
+              ))}
             </section>
           )}
 

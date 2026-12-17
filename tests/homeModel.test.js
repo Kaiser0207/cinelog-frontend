@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { byRecent, evenRows, lastWatch, pickMonth, recentFilms, watchesInMonth } from '../src/components/shelf/homeModel.js';
+import { byRecent, evenRows, featuredFilms, lastWatch, parseShow, pickMonth, recentFilms, watchesInMonth } from '../src/components/shelf/homeModel.js';
 
 const film = (id, ...watch_dates) => ({ id, watch_dates });
 const ids = (list) => list.map((item) => item.id);
@@ -87,4 +87,23 @@ test('a series is in the month of the last day of each season, once per season',
   const watches = watchesInMonth([series, film(1, '2026-12-16')], '2026-12');
   assert.deepEqual(watches.map((w) => [w.date, w.item.id]), [['2026-12-16', 1], ['2026-12-17', 44], ['2026-12-17', 44]]);
   assert.equal(new Set(watches.map((w) => w.key)).size, 3, 'every poster has its own key');
+});
+
+test('the featured list: only featured titles that were watched, newest watch first', () => {
+  const items = [
+    { id: 1, is_featured: true, watch_dates: ['2026-07-12'] },
+    { id: 2, is_featured: false, watch_dates: ['2026-12-01'] },
+    { id: 3, is_featured: true, watch_dates: ['2026-08-23', '2026-01-02'] },
+    { id: 4, is_featured: true, watch_dates: [] },
+  ];
+  assert.deepEqual(featuredFilms(items).map((item) => item.id), [3, 1]);
+  assert.deepEqual(featuredFilms([]), []);
+  assert.deepEqual(featuredFilms(null), []);
+});
+
+test('home lists the recent films unless the address asks for the featured ones', () => {
+  assert.equal(parseShow('featured'), 'featured');
+  assert.equal(parseShow('recent'), 'recent');
+  assert.equal(parseShow(null), 'recent');
+  assert.equal(parseShow('anything'), 'recent');
 });

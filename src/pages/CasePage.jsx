@@ -16,7 +16,7 @@ import { catalogNo, displayTitle, secondaryTitle } from '../lib/titles.js';
 import DvdCase from '../components/case/DvdCase.jsx';
 import { afterTap, casePose, caseSearch, dottedDate, noteExcerpt, parseCaseState, scoreRows } from '../components/case/caseModel.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
-import { Cta } from '../components/shared/Pill.jsx';
+import Pill, { Cta } from '../components/shared/Pill.jsx';
 import Seg from '../components/shared/Seg.jsx';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
 import SiteFooter from '../components/shell/SiteFooter.jsx';
@@ -237,7 +237,8 @@ function CaseView({ item }) {
           </>
         ) : (
           <>
-            <p className="cr-mono">
+            <p className="cs-kind cr-mono">
+              {item.is_featured ? <Pill variant="line">{t('case.featured')}</Pill> : null}
               {[genreNames(item.genres, lang).join('・'), reached ? t('case.reached', reached) : watches > 1 ? t('case.watchedTimes', { n: watches }) : formatDay(lastWatched, lang)].filter(Boolean).join(GAP)}
             </p>
             <FilmTitle item={item} as="h1" fit max={3} className="cs-title" />
