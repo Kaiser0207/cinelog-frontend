@@ -35,10 +35,44 @@
 }
 
 /* ── Page transition ── */
-.cr-page { transition: opacity var(--dur-out) linear; }
+/* The page is opaque from edge to edge, so while it comes in over the copy of the page
+   before it, nothing of that copy shows through where the page has no colour of its own. */
+.cr-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--paper);
+}
 /* The old page is on its way out: it must not take a second tap, which would
    navigate again from a location it no longer represents. */
-.cr-page[data-phase="out"] { opacity: 0; pointer-events: none; }
+.cr-page[data-phase="out"] { pointer-events: none; }
+/* The still copy of the page being left (see PageTransition). Under the page, over the
+   column's own background; fixed, so it stays put while the new page starts at its top. */
+.cr-ghost {
+  position: fixed;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: var(--col-max);
+  margin: 0 auto;
+  overflow: hidden;
+  background: var(--paper);
+  pointer-events: none;
+}
+.cr-ghost-page {
+  position: absolute;
+  left: 0;
+  right: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+.cr-ghost *,
+.cr-ghost *::before,
+.cr-ghost *::after {
+  animation: none !important;
+  transition: none !important;
+}
 .cr-page[data-in] { animation: cr-in-left var(--dur-in) var(--ease-out) both; }
 .cr-page[data-in="right"] { animation-name: cr-in-right; }
 .cr-page[data-in="up"] { animation-name: cr-in-up; }
@@ -219,7 +253,6 @@
 
 /* ── Reduced motion: no sliding, plain fades ── */
 @media (prefers-reduced-motion: reduce) {
-  .cr-page { transition-duration: var(--dur-out) !important; }
   .cr-page[data-in] {
     animation-name: cr-fade !important;
     animation-duration: var(--dur-fade) !important;
