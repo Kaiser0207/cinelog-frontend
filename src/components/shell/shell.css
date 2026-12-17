@@ -77,10 +77,11 @@
 .cr-page[data-in="right"] { animation-name: cr-in-right; }
 .cr-page[data-in="up"] { animation-name: cr-in-up; }
 .cr-page[data-in="down"] { animation-name: cr-in-down; }
-@keyframes cr-in-left { from { opacity: 0; transform: translate3d(26px, 0, 0); } to { opacity: 1; transform: none; } }
-@keyframes cr-in-right { from { opacity: 0; transform: translate3d(-26px, 0, 0); } to { opacity: 1; transform: none; } }
-@keyframes cr-in-up { from { opacity: 0; transform: translate3d(0, 34px, 0) scale(.985); } to { opacity: 1; transform: none; } }
-@keyframes cr-in-down { from { opacity: 0; transform: translate3d(0, -20px, 0); } to { opacity: 1; transform: none; } }
+/* The page is solid well before it comes to rest: the fade is over at 45%. */
+@keyframes cr-in-left { from { opacity: 0; transform: translate3d(26px, 0, 0); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes cr-in-right { from { opacity: 0; transform: translate3d(-26px, 0, 0); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes cr-in-up { from { opacity: 0; transform: translate3d(0, 34px, 0) scale(.985); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes cr-in-down { from { opacity: 0; transform: translate3d(0, -20px, 0); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 
 /* ── Tab bar ── */
 .cr-tabbar {

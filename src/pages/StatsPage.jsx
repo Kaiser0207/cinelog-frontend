@@ -126,16 +126,18 @@ function Average({ data, year }) {
   );
 }
 
-// Everything under the average. `late` is set when these are built just after the page
-// has slid in: then they are built one block at a time, a moment apart, and fade in
-// rather than pop, so no single frame carries the whole page.
-function Charts({ data, byId, late }) {
+// Everything under the average. `staged` is set while the page is sliding in after a
+// tap: then the blocks are built one at a time, a moment apart, starting at once, and
+// fade in rather than pop, so no single frame carries the whole page. Without it (a
+// direct load, a reload, back or forward) they are all there from the first paint.
+function Charts({ data, byId, staged }) {
   const { t, lang } = useLanguage();
-  const fade = late ? ' cr-fade-in' : '';
-  const [built, setBuilt] = useState(late ? 1 : BLOCKS);
+  const fade = staged ? ' cr-fade-in' : '';
+  const [count, setCount] = useState(1);
+  const built = staged ? count : BLOCKS;
   useEffect(() => {
     if (built >= BLOCKS) return undefined;
-    const timer = window.setTimeout(() => setBuilt((n) => n + 1), BLOCK_GAP_MS);
+    const timer = window.setTimeout(() => setCount((n) => n + 1), BLOCK_GAP_MS);
     return () => window.clearTimeout(timer);
   }, [built]);
   const counted = (key, n, vars) => t(`stats.${key}${n === 1 ? 'One' : 'Many'}`, { n, ...vars });
@@ -220,8 +222,9 @@ export default function StatsPage() {
   const running = reviewYear === (today || '').slice(0, 4);
   const { status, data, fresh, error, retry } = useLibraryData('/api/stats', { year });
   const yearsRow = useKeepInView(year);
-  // Tapped into from another page: the charts are built just after the slide, not during it.
+  // Tapped into from another page: the charts are built a block at a time while it slides in.
   const { settled, late } = useAfterEntrance();
+  const staged = !settled || late;
 
   // Replaced in place: changing year does not pile up history.
   const choose = useCallback((next) => {
@@ -264,7 +267,7 @@ export default function StatsPage() {
         // keeps its height instead of collapsing to a loading screen.
         <div className="st-body" data-stale={fresh ? undefined : ''} aria-busy={status === 'loading'}>
           <Average data={data} year={fresh ? year : data.year || 'all'} />
-          {settled ? <Charts data={data} byId={byId} late={late} /> : <div className="st-hold" aria-hidden="true" />}
+          <Charts data={data} byId={byId} staged={staged} />
         </div>
       ) : (
         <Loading className="st-state" />

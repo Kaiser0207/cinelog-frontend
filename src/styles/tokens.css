@@ -46,7 +46,7 @@
 
   /* Motion: transform, opacity and clip-path only. Mirrored in lib/motion.js. */
   --dur-out: 90ms;
-  --dur-in: 360ms;
+  --dur-in: 240ms;
   --dur-liquid: 560ms;
   --dur-tap: 180ms;
   --dur-fade: 200ms;

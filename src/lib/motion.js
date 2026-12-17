@@ -1,7 +1,7 @@
 // Timings and curves shared by the shell and the pages. The same numbers live in
 // styles/tokens.css as custom properties; keep the two in step.
 
-export const DURATION = { out: 90, in: 360, liquid: 560 };
+export const DURATION = { out: 90, in: 240, liquid: 560 };
 export const EASE = { out: 'cubic-bezier(.2, .8, .2, 1)', liquid: 'cubic-bezier(.3, .6, .25, 1)' };
 
 export function prefersReducedMotion() {

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-// The page transition has finished sliding by then (360ms, see lib/motion.js).
-const ENTRANCE_MS = 420;
+// The page transition has finished sliding by then (240ms, see lib/motion.js).
+const ENTRANCE_MS = 300;
 // A page reached by back or forward mounts this soon after the browser says so.
 const BACK_WINDOW_MS = 1000;
 const SCROLL_GRACE_MS = 200;
