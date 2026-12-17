@@ -1,0 +1,329 @@
+/* Search, which is also the library: an ink head with the box and the filter chips,
+   then the films on paper as a poster wall or as a list of colour blocks. */
+.sr {
+  --acc: var(--ink);
+  --accfg: var(--paper);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: var(--tabbar-space);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ── Head ── */
+.sr-head {
+  padding: calc(16px + var(--safe-top)) var(--gutter) 18px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.sr-head h1 {
+  margin: 10px 0 16px -2px;
+  color: var(--pink);
+  /* 78px on a 390px screen, and in step with the width below that. */
+  font: 900 min(78px, 20vw)/.82 var(--disp);
+  text-transform: uppercase;
+}
+.sr-in {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 8px 0 18px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink);
+}
+.sr-in:focus-within { outline: 2px solid var(--pink); outline-offset: 2px; }
+.sr-in > svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+.sr-in input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  /* The old site's base input style (box, padding, focus glow) does not apply here:
+     the pill around it is the box, and it shows the focus. */
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  transition: none;
+  /* 16px keeps iOS from zooming the page when the box takes focus. */
+  font: 500 16px/1.5 var(--cjk);
+}
+.sr-in input::placeholder { color: #0d0d0d80; }
+.sr-in-clear {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+}
+.sr-in-clear svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.sr-in-go {
+  flex: none;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 12px/1 var(--cjk);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sr-in-go:active, .sr-in-clear:active { transform: scale(.94); }
+
+/* ── Chips ── */
+.sr-chips {
+  display: flex;
+  gap: 6px;
+  margin: 14px calc(var(--gutter) * -1) 0;
+  padding: 0 var(--gutter);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.sr-chips::-webkit-scrollbar { display: none; }
+.sr-chips button {
+  flex: none;
+  padding: 7px 14px;
+  border: 1.5px solid #f6f5f155;
+  border-radius: var(--r-pill);
+  color: inherit;
+  font: 700 12px/1.5 var(--cjk);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.sr-chips button[aria-pressed="true"] {
+  border-color: var(--pink);
+  background: var(--pink);
+  color: var(--ink);
+}
+.sr-chips .sr-chip-ai {
+  border-style: dashed;
+  border-color: currentColor;
+  color: var(--periwinkle);
+}
+.sr-chips .sr-chip-ai[aria-pressed="true"] {
+  border-style: solid;
+  border-color: var(--periwinkle);
+  background: var(--periwinkle);
+  color: var(--ink);
+}
+.sr-chips button:focus-visible { outline-offset: -3px; }
+
+/* ── Count and layout switch ── */
+.sr-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px 8px var(--gutter);
+}
+.sr-tools > p {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sr-tools .cr-seg { flex: none; }
+/* The sentence a search by sentence was run for. */
+.sr-asked {
+  padding: 0 var(--gutter) 12px;
+  font: 500 14px/1.5 var(--cjk);
+  overflow-wrap: anywhere;
+}
+
+/* ── Poster wall ── */
+.sr-wall {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+}
+.sr-tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  background: #ddd;
+}
+.sr-tile .cr-poster { height: 100%; }
+.sr-tile em {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  padding: 3px 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 10px/1.3 var(--mono);
+  font-style: normal;
+}
+/* Series or anime, in the top corner. */
+.sr-tile-kind {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 3px 6px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 700 10px/1.3 var(--cjk);
+}
+/* Keeps the title of a poster-less film clear of the corner labels. */
+.sr-tile .cr-poster-none { padding: 26px 8px; }
+.sr-tile:focus-visible { outline: 3px solid var(--cobalt); outline-offset: -3px; }
+
+/* ── List of colour blocks ── */
+.sr-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 13px var(--gutter) 12px;
+  background: var(--c);
+  color: var(--ct);
+  text-decoration: none;
+}
+.sr-row:focus-visible { outline-offset: -4px; }
+.sr-row-title {
+  font-size: 25px;
+  line-height: .95;
+  letter-spacing: 0;
+}
+.sr-row-title[data-cjk] { line-height: 1.08; }
+.sr-row-facts {
+  /* 6px under the title, less the room the shared title keeps for descenders. */
+  margin-top: calc(6px - .16em);
+  font-size: 9px;
+  line-height: 1.1;
+  letter-spacing: .06em;
+  text-transform: none;
+  opacity: .75;
+  overflow-wrap: anywhere;
+}
+.sr-row-excerpt {
+  margin-top: 6px;
+  font: 500 12px/1.5 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.sr-row-excerpt mark {
+  background: var(--ct);
+  color: var(--c);
+}
+.sr-row-score {
+  color: var(--ca);
+  font: 900 36px/1 var(--disp);
+}
+
+/* ── Matches in the text of a review or synopsis ── */
+.sr-mentions { padding: 6px var(--gutter) 8px; }
+.sr-mentions > h2 {
+  padding: 14px 0 10px;
+  border-bottom: 2px solid currentColor;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.sr-wall + .sr-mentions, .sr-list + .sr-mentions { margin-top: 10px; }
+.sr-mention {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid #0d0d0d22;
+  color: inherit;
+  text-decoration: none;
+}
+.sr-mention-poster { overflow: hidden; border-radius: 3px; }
+.sr-mention-poster .cr-poster-none { padding: 2px; font-size: 7px; }
+.sr-mention-title {
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+.sr-mention-title[data-cjk] { line-height: 1.15; }
+.sr-mention-text {
+  margin-top: 5px;
+  font: 500 13px/1.55 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.sr-mention-field {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 1px 6px;
+  border: 1px solid currentColor;
+  border-radius: var(--r-pill);
+  font-size: 9px;
+  vertical-align: 1px;
+}
+.sr-mention-text mark {
+  background: var(--pink);
+  color: var(--ink);
+}
+
+/* ── Status lines and empty screens ── */
+.sr-status {
+  padding: 16px var(--gutter);
+  line-height: 1.7;
+}
+.sr-status-error {
+  font: 500 13px/1.6 var(--cjk);
+}
+.sr-status-error button {
+  margin-left: 8px;
+  padding: 6px 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.sr-notice {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 36px var(--gutter) 40px;
+}
+.sr-notice h2 {
+  font: 900 44px/1 var(--disp);
+  text-transform: uppercase;
+}
+.sr-notice p {
+  max-width: 22em;
+  font: 500 15px/1.6 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.sr-notice .cr-cta {
+  width: auto;
+  min-width: 180px;
+  margin-top: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sr-in-go:active, .sr-in-clear:active { transform: none; }
+  /* The site-wide safety net shortens every transition to nothing but leaves it
+     switched on for every property; inside this page nothing transitions at all. */
+  .sr, .sr * { transition-property: none !important; }
+}
