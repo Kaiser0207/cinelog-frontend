@@ -137,6 +137,7 @@
 .ep-grid > button[aria-pressed="true"] { border-color: var(--pink); background: var(--pink); color: var(--ink); }
 .ep-grid > button:active { transform: scale(.92); }
 .ep-sum { font: 500 14px/1.5 var(--cjk); }
+.ep-switch { margin-top: -6px; opacity: .7; }
 .ep-typed { display: flex; gap: 12px; }
 .ep-typed > label { display: flex; flex: 1; flex-direction: column; gap: 6px; min-width: 0; }
 .ep-typed span { opacity: .65; }

@@ -81,12 +81,14 @@ function useSwatches(posterPath, enabled) {
 }
 
 /**
- * A series' seasons and their episode counts. One already in the library brings them
- * along; a new one is asked for. When that fails the page falls back to typed numbers.
+ * A series' seasons and their episode counts. The catalogue is asked every time, because
+ * a series still airing gains episodes and seasons after it was first logged. One already
+ * in the library shows what was stored in the meantime, and keeps it when the catalogue
+ * cannot be reached; a new one falls back to typed numbers.
  */
 function useSeasons(film, logged) {
   const [answer, setAnswer] = useState({ key: 0, status: 'idle', seasons: [] });
-  const key = film?.media_type === 'tv' && !logged ? film.tmdb_id : 0;
+  const key = film?.media_type === 'tv' ? film.tmdb_id : 0;
   useEffect(() => {
     if (!key) return undefined;
     const controller = new AbortController();
@@ -98,8 +100,12 @@ function useSeasons(film, logged) {
     return () => controller.abort();
   }, [key]);
   if (film?.media_type !== 'tv') return { status: 'idle', seasons: [] };
-  if (logged) return { status: 'ready', seasons: seasonList(logged.seasons) };
-  return answer.key === key ? answer : { status: 'loading', seasons: [] };
+  const mine = answer.key === key ? answer : null;
+  if (logged) {
+    const fresh = mine?.status === 'ready' && mine.seasons.length > 0;
+    return { status: 'ready', seasons: fresh ? mine.seasons : seasonList(logged.seasons) };
+  }
+  return mine || { status: 'loading', seasons: [] };
 }
 
 function LogForm() {
