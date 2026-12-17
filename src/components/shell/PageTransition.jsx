@@ -26,6 +26,9 @@ export default function PageTransition({ children }) {
   const pendingScroll = useRef(null);
 
   const samePage = held.pathname === location.pathname;
+  // A page may replace its own entry (a filter, a month). Keep the held copy current,
+  // so the page leaves showing what it showed and its scroll is filed under the live key.
+  if (samePage && held !== location) setHeld(location);
   const shown = samePage ? location : held;
   const shownKey = useRef(shown.key);
   shownKey.current = shown.key;
