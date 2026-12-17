@@ -21,7 +21,9 @@ window.addEventListener('beforeinstallprompt', (e) => {
 
 // --- Dismiss the bridge launch screen (installed-app only) ---
 // It's painted by index.html before React boots; fade it out once the page has
-// loaded — a 1.6s floor so the brand moment is seen, a 5s ceiling so it can't hang.
+// loaded. The floor is just long enough for the wordmark to finish arriving (0.55s),
+// so a page that is ready is not kept waiting behind it; a 5s ceiling so it can't hang.
+const LAUNCH_FLOOR_MS = 600;
 (function dismissLaunchScreen() {
   const el = document.getElementById('launch-screen');
   if (!el) return;
@@ -34,13 +36,13 @@ window.addEventListener('beforeinstallprompt', (e) => {
   const finish = () => {
     if (done) return;
     done = true;
-    const wait = Math.max(0, 1600 - (performance.now() - start));
+    const wait = Math.max(0, LAUNCH_FLOOR_MS - (performance.now() - start));
     window.setTimeout(() => {
       el.classList.add('launch-hide');
       window.setTimeout(() => el.remove(), 550);
     }, wait);
   };
-  if (document.readyState === 'complete') window.setTimeout(finish, 1600);
+  if (document.readyState === 'complete') finish();
   else window.addEventListener('load', finish, { once: true });
   window.setTimeout(finish, 5000);
 })();
