@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/index.jsx';
-import { tapEpisode, typedRange } from './addModel.js';
+import { chipCount, tapEpisode, typedRange } from './addModel.js';
 
 /**
  * Which episodes were watched: a season, then a run of episodes.
@@ -9,7 +9,8 @@ import { tapEpisode, typedRange } from './addModel.js';
  *
  * With a known episode count the episodes are chips: tap one, then another to stretch
  * the pick into a run. Episodes logged on earlier days are marked. Without a count
- * (the catalogue could not be reached, or lists none) the numbers are typed instead,
+ * (the catalogue could not be reached, or lists none) or with a season too long for
+ * chips, the numbers are typed instead,
  * and "type it myself" switches to that by hand when the catalogue is out of date.
  * `range` is { from, to } or null; `onRange(null)` means nothing usable is picked.
  * `onSeason(number, keepRange)`: a typed season keeps the typed episodes, a tapped one starts over.
@@ -19,7 +20,9 @@ export default function EpisodePicker({ seasons, season, onSeason, range, onRang
   // The way out when the catalogue is behind (an episode or a season it does not list yet).
   const [typing, setTyping] = useState(false);
   const current = seasons.find((entry) => entry.season_number === season);
-  const count = typing ? 0 : current?.episode_count || 0;
+  const count = chipCount(current?.episode_count, typing);
+  // A season too long for chips is typed anyway, so there is nothing to switch to.
+  const canSwitch = seasons.length > 0 && (typing || count > 0);
   const seasonName = (number) => (number === 0 ? t('add.specials') : t('add.seasonN', { n: number }));
   const picked = range ? range.to - range.from + 1 : 0;
 
@@ -65,7 +68,7 @@ export default function EpisodePicker({ seasons, season, onSeason, range, onRang
           ? t(picked > 1 ? 'add.pickedRun' : 'add.pickedOne', { season: seasonName(season), from: range.from, to: range.to, n: picked })
           : t(count > 0 ? 'add.pickHint' : 'add.typeHint')}
       </p>
-      {seasons.length > 0 ? (
+      {canSwitch ? (
         <button type="button" className="ad-change ep-switch" onClick={() => setTyping((on) => !on)}>
           {t(typing ? 'add.backToChips' : 'add.typeInstead')}
         </button>

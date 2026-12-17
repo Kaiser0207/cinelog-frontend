@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  buildLog, cleanScore, diaryLink, findLogged, isLoggableDay, lastEpisode, logErrorKey, readPrefill, resolveDay, seasonList,
+  buildLog, chipCount, cleanScore, diaryLink, findLogged, isLoggableDay, lastEpisode, logErrorKey, readPrefill, resolveDay, seasonList,
   shiftDay, suggestStart, tapEpisode, typedRange, watchedEpisodes,
 } from '../src/components/add/addModel.js';
 
@@ -131,6 +131,15 @@ test('a new entry starts after the furthest episode', () => {
   // Episode counts unknown: just the next number.
   assert.deepEqual(suggestStart(RUNS, []), { season: 1, episode: 10 });
   assert.deepEqual(suggestStart([], []), { season: 1, episode: 1 });
+});
+
+test('chips are drawn up to a hundred episodes; longer or unknown seasons are typed', () => {
+  assert.equal(chipCount(9), 9);
+  assert.equal(chipCount(100), 100);
+  assert.equal(chipCount(101), 0);
+  assert.equal(chipCount(1100), 0);
+  assert.equal(chipCount(undefined), 0);
+  assert.equal(chipCount(9, true), 0);
 });
 
 test('tapping chips: one episode, then a run, then start over', () => {

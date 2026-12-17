@@ -89,6 +89,15 @@ export function suggestStart(episodes, seasons) {
   return next ? { season: next.season_number, episode: 1 } : { season: last.season, episode: null };
 }
 
+/** About seventeen rows of chips. A longer season (daily dramas, long-running anime) is typed instead. */
+export const MAX_EPISODE_CHIPS = 100;
+
+/** How many chips to draw for a season: 0 means "type the numbers". */
+export function chipCount(episodeCount, typing = false) {
+  const count = Math.trunc(Number(episodeCount)) || 0;
+  return typing || count < 1 || count > MAX_EPISODE_CHIPS ? 0 : count;
+}
+
 /**
  * Tapping episode chips: the first tap picks one episode, a second tap on another
  * stretches the pick to a run between the two, and a tap after that starts over.
