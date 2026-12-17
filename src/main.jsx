@@ -3,6 +3,11 @@ import { createRoot } from 'react-dom/client';
 import './index.css';
 import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
+import { adminToken } from './api/client.js';
+import { countsVisit, startCounting } from './lib/visits.js';
+
+// --- Count the visit (the host's cookie-less counter; live address only, never the owner) ---
+if (countsVisit(window.location.hostname, Boolean(adminToken()))) startCounting();
 
 // --- Capture the install prompt as early as possible ---
 // Chrome fires `beforeinstallprompt` on its own schedule, often before React
