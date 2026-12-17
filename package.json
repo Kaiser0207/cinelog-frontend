@@ -17,6 +17,7 @@
   "dependencies": {
     "@simplewebauthn/browser": "^13.3.0",
     "@tailwindcss/vite": "^4.1.8",
+    "@vercel/analytics": "^2.0.1",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
