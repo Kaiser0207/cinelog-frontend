@@ -60,6 +60,14 @@ export default {
     scoreLabel: 'SCORE',
     posterAlt: '{title} 海報',
 
+    // Film picker
+    pickerLabel: '片名',
+    pickerPlaceholder: '輸入片名',
+    pickerSearching: '搜尋中…',
+    pickerNone: '找不到這部片',
+    pickerError: '搜尋失敗',
+    pickerChange: '換一部',
+
     // Footer
     footerRights: '© {year} CINEROOMS',
     tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',
@@ -169,6 +177,14 @@ export default {
     scorePacing: 'Pacing',
     scoreLabel: 'SCORE',
     posterAlt: '{title} poster',
+
+    // Film picker
+    pickerLabel: 'Title',
+    pickerPlaceholder: 'Type a title',
+    pickerSearching: 'Searching…',
+    pickerNone: 'No film found',
+    pickerError: 'Search failed',
+    pickerChange: 'Choose another',
 
     footerRights: '© {year} CINEROOMS',
     tmdbNotice: 'This product uses the TMDB API but is not endorsed or certified by TMDB.',

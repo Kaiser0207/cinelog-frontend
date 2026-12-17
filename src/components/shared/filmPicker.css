@@ -1,0 +1,61 @@
+/* Film picker: a title field and the catalogue's answers under it. Takes the text
+   colour of the block it sits in. */
+.fp { display: flex; flex-direction: column; min-width: 0; }
+.fp-label { display: block; margin-bottom: 6px; opacity: .7; }
+
+.fp-input {
+  width: 100%;
+  min-width: 0;
+  padding: 6px 0 10px;
+  border: 0;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  /* 16px or more, or an iPhone zooms the page when the field is tapped. */
+  font: 700 22px/1.3 var(--cjk);
+  appearance: none;
+}
+.fp-input::placeholder { color: inherit; opacity: .38; }
+.fp-input::-webkit-search-cancel-button { display: none; }
+.fp-input:focus-visible { outline: none; border-bottom-color: var(--cobalt); }
+
+.fp-status { min-height: 16px; margin-top: 8px; opacity: .7; }
+.fp-retry, .fp-change {
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.fp-retry { margin-inline-start: 10px; text-transform: inherit; letter-spacing: inherit; }
+
+.fp-list { display: flex; flex-direction: column; margin: 4px 0 0; padding: 0; list-style: none; }
+.fp-list > li + li { border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent); }
+.fp-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.fp-row:active { opacity: .6; }
+.fp-thumb { flex: none; width: 40px; }
+.fp-row-text, .fp-picked-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.fp-title {
+  font: 700 15px/1.3 var(--cjk);
+  overflow-wrap: anywhere;
+}
+
+.fp-picked { display: flex; align-items: flex-start; gap: 14px; }
+.fp-poster { flex: none; width: 76px; }
+.fp-picked .fp-title { font-size: 19px; }
+.fp-change { align-self: flex-start; font: 500 13px/1.4 var(--cjk); }
