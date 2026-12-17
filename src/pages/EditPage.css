@@ -408,6 +408,7 @@
   color: var(--ink);
   font: 500 13px/1.5 var(--cjk);
 }
+.ed-error > .ed-link { display: block; margin-top: 2px; font-weight: 700; }
 
 @media (prefers-reduced-motion: reduce) {
   .ed-film, .ed-swatches > button { transition: none; }

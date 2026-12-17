@@ -264,6 +264,7 @@ function EditForm({ review, base, initial, hadDraft, resumed, onReload, onFeatur
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
   const { addToast } = useToast();
+  const { reauth } = useAdmin();
   const [form, setForm] = useState(initial);
   // Every change goes through change(), so this is always the form as last set, even
   // inside a handler that started before the latest keystroke.
@@ -514,7 +515,13 @@ function EditForm({ review, base, initial, hadDraft, resumed, onReload, onFeatur
       </section>
 
       <div className="ed-bar">
-        {errorKey || blocked ? <p className="ed-error" role="alert">{t(errorKey || blocked)}</p> : null}
+        {errorKey || blocked ? (
+          <p className="ed-error" role="alert">
+            {t(errorKey || blocked)}
+            {/* Signing in again reloads this page; what was typed comes back as the draft. */}
+            {errorKey === 'edit.errorSession' ? <button type="button" className="ed-link" onClick={reauth}>{t('edit.signInAgain')}</button> : null}
+          </p>
+        ) : null}
         <p className="ed-status cr-mono" role="status" data-state={draft.status}>{statusLine}</p>
         <Cta disabled={Boolean(busy) || Boolean(blocked) || !dirty} aria-busy={busy === 'publish' || undefined} onClick={publish}>
           {busy === 'publish' ? t('edit.publishing') : dirty ? t('edit.publish') : t('edit.nothingToPublish')}

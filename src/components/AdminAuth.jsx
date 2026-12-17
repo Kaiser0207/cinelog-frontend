@@ -66,8 +66,15 @@ export function AdminProvider({ children }) {
     localStorage.removeItem(TOKEN_KEY);
   }, []);
 
+  // For a session the server no longer accepts: forget it and ask for the password again.
+  const reauth = useCallback(() => {
+    logout();
+    setPendingAction(null);
+    setShowModal(true);
+  }, [logout]);
+
   return (
-    <AdminContext.Provider value={{ isAdmin, password, requireAuth, logout, openDeviceManager }}>
+    <AdminContext.Provider value={{ isAdmin, password, requireAuth, reauth, logout, openDeviceManager }}>
       {children}
       {showModal ? (
         <LoginDialog
