@@ -1,0 +1,564 @@
+/* The review page: the top takes the film's colour, the long text sits on paper, the
+   scores on ink, the music on the film's second colour. No motion of its own. */
+.rv {
+  --acc: var(--ink);
+  --accfg: var(--paper);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.rv-head {
+  padding: calc(18px + var(--safe-top)) var(--gutter) 0;
+  background: var(--c);
+  color: var(--ct);
+}
+
+/* Back and music stay within reach all the way down the page. The row has no height
+   of its own in the flow: the block under it leaves the room. */
+.rv-bar {
+  position: sticky;
+  top: var(--safe-top);
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 62px;
+  margin-bottom: -62px;
+  padding: 0 14px;
+  pointer-events: none;
+}
+.rv-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  /* The hairline keeps it visible while the ink block scrolls underneath. */
+  box-shadow: 0 0 0 1px #f6f5f12e, 0 4px 14px #0004;
+  font: 400 17px/1 var(--cjk);
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.rv-round svg { width: 19px; height: 19px; }
+.rv-round:active { transform: scale(.92); }
+.rv-round:focus-visible { outline-color: var(--ink); box-shadow: 0 0 0 2px var(--paper); }
+
+/* ── Top: still, title, score ── */
+.rv-top {
+  padding: 66px 10px 24px;
+  background: var(--c);
+  color: var(--ct);
+}
+.rv-still {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: var(--cf);
+}
+.rv-still img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.rv-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 18px 6px 10px;
+}
+.rv-still + .rv-title, .rv-still + .rv-score { margin-top: 18px; }
+.rv-featured { letter-spacing: .12em; }
+.rv-title {
+  margin: 0 6px;
+  font-size: 54px;
+}
+/* The shared title clips what overflows; at this size the face needs a little more
+   room under the last line than the shared rule leaves. */
+.rv-title[data-fit] {
+  margin-bottom: -.06em;
+  padding-bottom: .14em;
+}
+.rv-other {
+  margin: 3px 6px 0;
+  font: 700 20px/1 var(--disp);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  opacity: .78;
+}
+.rv-score {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 20px 6px 0;
+}
+.rv-score b {
+  flex: none;
+  color: var(--ca);
+  font: 900 96px/.76 var(--disp);
+}
+.rv-score p {
+  min-width: 0;
+  line-height: 1.8;
+}
+.rv-score p span { display: block; }
+
+/* ── The text ── */
+.rv-body { padding: 26px 18px 12px; }
+/* The text is built once the page has come to rest; until then its place is held. */
+.rv-body[data-wait] { min-height: 70vh; }
+.rv-text { overflow-wrap: break-word; }
+.rv-text p {
+  margin: 0 0 1.15em;
+  font: 400 16.5px/1.95 var(--cjk);
+  text-align: justify;
+}
+/* English set justified on a phone opens rivers between the words. */
+.rv-text:lang(en) p { text-align: start; line-height: 1.7; }
+.rv-text[data-lead] > p:first-child {
+  font-size: 19.5px;
+  font-weight: 500;
+  line-height: 1.72;
+}
+.rv-text h3, .rv-text h4, .rv-text h5, .rv-text h6 {
+  margin: 1.6em 0 .6em;
+  font: 900 20px/1.3 var(--cjk);
+}
+.rv-text strong { font-weight: 700; }
+.rv-text em { font-style: italic; }
+.rv-text a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rv-text ul, .rv-text ol {
+  margin: 0 0 1.15em;
+  padding-left: 1.4em;
+  font: 400 16.5px/1.8 var(--cjk);
+}
+.rv-text ul { list-style: disc; }
+.rv-text ol { list-style: decimal; }
+.rv-text li + li { margin-top: .3em; }
+.rv-text blockquote {
+  margin: 0 0 1.15em;
+  padding-left: 14px;
+  border-left: 3px solid var(--c);
+}
+.rv-text blockquote p:last-child { margin-bottom: 0; }
+.rv-text code {
+  padding: 1px 5px;
+  background: #0d0d0d12;
+  font: 400 .88em var(--mono);
+}
+.rv-text pre {
+  margin: 0 0 1.15em;
+  padding: 12px 14px;
+  overflow-x: auto;
+  background: var(--ink);
+  color: var(--paper);
+}
+.rv-text pre code { padding: 0; background: none; }
+.rv-text hr {
+  margin: 1.6em 0;
+  border: 0;
+  border-top: 1.5px solid;
+}
+.rv-text img {
+  max-width: 100%;
+  height: auto;
+  margin: 0 0 1.15em;
+}
+.rv-text table {
+  display: block;
+  margin: 0 0 1.15em;
+  overflow-x: auto;
+  border-collapse: collapse;
+  font: 400 14px/1.6 var(--cjk);
+}
+.rv-text th, .rv-text td {
+  /* A wide table scrolls sideways; its columns are not squeezed to a character each. */
+  min-width: 5em;
+  padding: 6px 10px;
+  border: 1px solid #0d0d0d40;
+  overflow-wrap: normal;
+  text-align: start;
+}
+.rv-text del { opacity: .6; }
+.rv-text input[type="checkbox"] { margin-right: 6px; }
+
+.rv-season + .rv-season, .rv-text + .rv-season { margin-top: 24px; }
+.rv-empty { padding: 8px 0 14px; }
+.rv-empty p { font: 500 15px/1.7 var(--cjk); }
+.rv-inline.cr-state {
+  min-height: 220px;
+  padding: 24px 0;
+}
+.rv-inline .cr-state-title { font-size: 40px; }
+
+.rv-by {
+  margin: 10px 0 0;
+  padding-top: 12px;
+  border-top: 1.5px solid;
+  line-height: 2;
+  opacity: .6;
+}
+.rv-by > div {
+  display: flex;
+  gap: 1.2em;
+}
+.rv-by dt { flex: none; }
+.rv-by dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.rv-edit {
+  margin: 18px 0 6px;
+  text-decoration: none;
+}
+
+/* ── Summary ── */
+.rv-sum { margin-bottom: 20px; }
+/* The outline pill is a label size; as a button it needs the height. */
+.rv-sum .rv-sum-btn {
+  padding: 7px 14px;
+  cursor: pointer;
+}
+.rv-sum-btn svg { width: 11px; height: 11px; }
+.rv-sum-btn[aria-disabled="true"] { opacity: .55; cursor: default; }
+.rv-sum-box {
+  margin-top: 12px;
+  padding: 14px 16px 12px;
+  border: 1.5px solid;
+}
+.rv-sum-box > .cr-mono { margin-bottom: 8px; opacity: .6; }
+.rv-sum-line {
+  margin-bottom: .5em;
+  font: 500 15.5px/1.75 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.rv-sum-note {
+  font: 400 11px/1.6 var(--cjk);
+  opacity: .6;
+}
+.rv-note {
+  margin-top: 10px;
+  font: 500 13px/1.6 var(--cjk);
+}
+.rv-note:empty { display: none; }
+
+/* ── Scores on ink ── */
+.rv-scores {
+  margin-top: 16px;
+  padding: 24px 18px 26px;
+  background: var(--ink);
+  color: #f3f3f0;
+}
+.rv-two {
+  display: grid;
+  grid-auto-columns: 1fr;
+  grid-auto-flow: column;
+  gap: 10px;
+  margin: 0 0 20px;
+}
+/* The figure first, its name underneath; in the markup the name comes first. */
+.rv-two > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+}
+.rv-two dd { font: 900 68px/.85 var(--disp); }
+.rv-two [data-kind="entertainment"] dd { color: var(--pink); }
+.rv-two [data-kind="cinematic"] dd { color: var(--paper); }
+.rv-bars {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 16px 16px 14px;
+}
+.rv-two + .rv-bars { padding-top: 16px; }
+.rv-bars > div {
+  display: grid;
+  grid-template-columns: var(--rv-bar-label, 54px) 1fr;
+  align-items: center;
+  gap: 8px;
+}
+.rv-bars:lang(en) { --rv-bar-label: 98px; }
+.rv-bars dt {
+  overflow: hidden;
+  font: 600 11px var(--cjk);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rv-bars dd {
+  display: grid;
+  grid-template-columns: 1fr 30px;
+  align-items: center;
+  gap: 8px;
+}
+.rv-bars i {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #f3f3f02e;
+}
+.rv-bars i::after {
+  content: "";
+  display: block;
+  width: var(--w);
+  height: 100%;
+  background: #f3f3f0;
+}
+.rv-bars b {
+  font: 600 11px var(--mono);
+  text-align: right;
+}
+
+/* ── Music ── */
+.rv-music {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 22px 18px;
+  background: var(--cf);
+  color: var(--cft);
+}
+.rv-disc {
+  position: relative;
+  width: 104px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, #d9d9de, #fff, #b9c7ff, #ffd0ef, #fff, #c8ffdc, #f2f2f2, #d9d9de);
+  box-shadow: 0 6px 16px #000a;
+}
+.rv-disc i {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: var(--c) center / cover;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+.rv-disc::after {
+  content: "";
+  position: absolute;
+  inset: 41%;
+  border-radius: 50%;
+  background: #26262b;
+  box-shadow: 0 0 0 9px #ffffffd9, 0 0 0 10px #0004;
+}
+.rv-music-body { min-width: 0; }
+.rv-track {
+  margin: 6px 0 5px;
+  font: 700 23px/1 var(--disp);
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+.rv-artist { overflow-wrap: anywhere; }
+.rv-music-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 13px;
+}
+.rv-play {
+  --pill-bg: var(--cft);
+  --pill-fg: var(--cf);
+  font: 700 11px/1.5 var(--cjk);
+  letter-spacing: .08em;
+  cursor: pointer;
+}
+.rv-play svg { width: 13px; height: 13px; }
+.rv-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  /* Taller than the type, for the thumb. */
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.rv-link svg { width: 11px; height: 11px; }
+.rv-spotify {
+  grid-column: 1 / -1;
+  margin-top: -8px;
+}
+.rv-spotify iframe {
+  display: block;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 12px;
+}
+
+/* ── Sections on paper ── */
+.rv-sec { padding: 28px 18px 2px; }
+.rv-h2 {
+  margin-bottom: 13px;
+  font: 900 30px/1.1 var(--disp);
+}
+
+/* Watch log: dots on a line that stops at the last one. */
+.rv-tl { padding-top: 22px; }
+.rv-tl h2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 1.2em;
+}
+.rv-tl-more { margin-top: 10px; opacity: .6; }
+.rv-tl ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+  align-items: start;
+  row-gap: 14px;
+  margin-top: 12px;
+}
+/* A series prints its episodes under each day and needs the width. */
+.rv-tl[data-series] ol { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.rv-tl li {
+  position: relative;
+  min-width: 0;
+  padding: 18px 8px 0 0;
+}
+.rv-tl li > i {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--c);
+  box-shadow: 0 0 0 1.5px var(--ink);
+}
+.rv-tl li:last-child > i { background: var(--ink); }
+.rv-tl li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 4.75px;
+  right: 0;
+  left: 11px;
+  height: 1.5px;
+  background: var(--ink);
+}
+.rv-tl time b {
+  display: block;
+  font: 900 20px/1 var(--disp);
+}
+.rv-tl time .cr-mono {
+  display: block;
+  margin-top: 6px;
+  font-size: 8px;
+  opacity: .6;
+}
+.rv-tl-ep {
+  display: block;
+  margin-top: 6px;
+  font: 700 12px/1.45 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.rv-tl > .rv-link { margin-top: 8px; }
+
+/* Reactions */
+.rv-react {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.rv-react button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 10px 4px;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--r-pill);
+  color: inherit;
+  font: 700 13px/1.5 var(--cjk);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.rv-react button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+/* Named, so a desktop system font with outline emoticons does not get there first. */
+.rv-react-emoji {
+  font: 400 17px/1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+}
+.rv-react-n { font: 600 10px/1 var(--mono); }
+/* The English names are longer: two to a row. */
+.rv-react:lang(en) { grid-template-columns: repeat(2, 1fr); }
+
+/* Cast and similar films: rows that scroll sideways, bleeding to both edges. */
+.rv-row {
+  display: flex;
+  gap: 10px;
+  margin: 0 -18px;
+  padding: 0 18px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.rv-row::-webkit-scrollbar { display: none; }
+.rv-row > li {
+  flex: 0 0 100px;
+  min-width: 0;
+}
+.rv-row a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+.rv-face, .rv-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--c);
+}
+.rv-cover { aspect-ratio: 2 / 3; }
+.rv-face-none, .rv-cover-none {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  overflow: hidden;
+  color: var(--ct);
+  font: 900 44px/1 var(--disp);
+  text-align: center;
+  text-transform: uppercase;
+}
+.rv-cover-none {
+  font: 700 12px/1.3 var(--cjk);
+  overflow-wrap: anywhere;
+  text-transform: none;
+}
+.rv-row b {
+  display: block;
+  margin-top: 7px;
+  font: 700 12px/1.25 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.rv-row li span:not(.rv-face, .rv-cover) {
+  display: block;
+  margin-top: 3px;
+  font: 400 11px/1.4 var(--cjk);
+  overflow-wrap: anywhere;
+  opacity: .6;
+}
+
+.rv-share { padding: 30px 18px 40px; }
+/* The footer's bottom room follows the tab bar, which goes away on the share page; under
+   "reduce motion" the site-wide rule would turn that change into a (0.01ms) transition. */
+.rv > .cr-footer { transition: none; }
+.rv-share .cr-cta { text-decoration: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-round:active { transform: none; }
+}
