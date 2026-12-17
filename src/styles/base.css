@@ -59,6 +59,27 @@ body {
   to { opacity: 1; }
 }
 
+/* Press feedback for tappable film blocks, spines and posters: shrink slightly
+   while held, spring back on release. Transform only. */
+.cr-press {
+  transition: transform .34s cubic-bezier(.3, 1.6, .5, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.cr-press:active {
+  transform: scale(.965);
+  transition: transform .09s ease-out;
+}
+
+/* One-shot entrance: rise and fade in. Stagger with --i (0, 1, 2 …). */
+.cr-rise-in {
+  animation: cr-rise .3s cubic-bezier(.2, .8, .2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes cr-rise {
+  from { opacity: 0; transform: translate3d(0, 22px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
 /* Reduced motion: movement and scaling stop everywhere. An element that should still
    fade says so with .cr-fade-in or its own rule inside this same media query. */
 @media (prefers-reduced-motion: reduce) {
@@ -70,5 +91,13 @@ body {
   }
   .cr-fade-in {
     animation-duration: var(--dur-fade) !important;
+  }
+  .cr-press:active {
+    transform: none;
+  }
+  .cr-rise-in {
+    animation-name: cr-fade;
+    animation-duration: var(--dur-fade) !important;
+    animation-delay: 0s;
   }
 }

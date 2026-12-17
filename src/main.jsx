@@ -67,6 +67,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible') checkForUpdate();
 });
 
+// iOS Safari only applies :active to tapped elements when a touchstart listener
+// exists somewhere on the page; the press feedback (.cr-press) relies on it.
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <ErrorBoundary>
