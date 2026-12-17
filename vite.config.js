@@ -20,14 +20,6 @@ export default defineConfig({
           if (/node_modules\/(react|react-dom|scheduler|react-router)\//.test(id)) {
             return 'vendor-react'
           }
-          // gsap is used by exactly ONE component (the nav menu) and nothing else. It was
-          // bundled in with framer-motion, which the whole app needs — so 70kB of it sat
-          // on the critical path for an animation nobody sees until they tap the burger.
-          // Its own chunk, so it can be split off properly.
-          if (id.includes('node_modules/gsap')) return 'vendor-gsap'
-          if (/node_modules\/(framer-motion|motion-dom|motion-utils)\//.test(id)) {
-            return 'vendor-motion'
-          }
           return undefined
         }
       }
