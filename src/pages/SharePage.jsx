@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useLibrary } from '../api/library.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
@@ -23,6 +23,22 @@ import './SharePage.css';
 
 const GAP = '\u3000';
 const SITE_HOST = new URL(SITE_URL).host;
+// A finished picture is turned into a file a moment after it is shown, not in the same
+// breath: on an iPhone that step holds the page still, and right after a switch is when
+// the switch itself is still moving.
+const FILE_AFTER_MS = 650;
+// Finished pictures kept for the visit: every layout in both sizes, and a few sets of stills.
+const KEPT = 6;
+// A breath between two pictures drawn ahead, so a tap in the meantime is not kept waiting.
+const AHEAD_GAP_MS = 220;
+const LAYOUTS = ['collage', 'block'];
+const SIZES = ['story', 'post'];
+
+function release(entry) {
+  entry.gone = true;
+  entry.canvas.width = 0;
+  entry.canvas.height = 0;
+}
 
 // `heading` makes the line at the top the page's h1, read out as that text; the state
 // screens have a heading of their own and leave it a plain line.
@@ -60,8 +76,13 @@ function ShareView({ id }) {
   const format = parseFormat(params.get('fmt'));
   const [turn, setTurn] = useState(0);
   const canvasRef = useRef(null);
-  // `spec` is the drawing the blob belongs to: a blob for an older choice is never shared.
-  const [picture, setPicture] = useState({ spec: null, blob: null, failed: false });
+  // Every picture drawn during the visit, by what it shows: { canvas, blob, done, failed }.
+  // A switch back to one of them only has to copy it over, and the other layouts and sizes
+  // are drawn ahead while the page is at rest, so most switches find theirs waiting.
+  const pictures = useRef(new Map());
+  const line = useRef(Promise.resolve());
+  const [, setDrawn] = useState(0);
+  const redraw = useCallback(() => setDrawn((n) => n + 1), []);
   const [notice, setNotice] = useState('');
   const [fileShare] = useState(canShareFiles);
   const busy = useRef(false);
@@ -83,16 +104,15 @@ function ShareView({ id }) {
   }, [detail.data, film]);
   const turns = turnCount(stills.length);
 
-  const spec = useMemo(() => {
+  // What every picture of this film has in common; null until it can be drawn.
+  const base = useMemo(() => {
     if (!film || !answered || !settled) return null;
     const watches = film.watch_dates?.length || 0;
     const reached = lastEpisode(film.episodes);
     const seen = reached ? t('share.reached', reached) : watches > 1 ? t('share.nthWatch', { n: watches }) : t('share.watched');
     return {
-      layout,
-      format,
       poster: canvasUrl(film.poster_path, 780),
-      stills: pickStills(stills, turn % turns),
+      stills,
       content: {
         title: displayTitle(film, lang),
         other: secondaryTitle(film, lang) || genreNames(film.genres, lang).join('・'),
@@ -103,18 +123,89 @@ function ShareView({ id }) {
         colors: film.colors,
       },
     };
-  }, [film, answered, settled, layout, format, stills, turn, turns, lang, t]);
+  }, [film, answered, settled, stills, lang, t]);
 
+  // The set of stills only matters to the layout that shows stills.
+  const keyOf = (aLayout, aFormat) => `${aLayout}|${aFormat}|${aLayout === 'collage' ? turn % turns : 0}`;
+  const key = keyOf(layout, format);
+  const entry = base ? pictures.current.get(key) : undefined;
+
+  // Draw one picture off screen, after the ones already asked for: one at a time.
+  const draw = useCallback((store, aKey, spec, ahead = false) => {
+    if (store.has(aKey)) return;
+    const made = { canvas: document.createElement('canvas'), blob: null, done: false, failed: false, gone: false, filing: false };
+    store.set(aKey, made);
+    line.current = line.current.then(async () => {
+      if (ahead) await new Promise((resolve) => { window.setTimeout(resolve, AHEAD_GAP_MS); });
+      if (made.gone) return;
+      try {
+        made.done = await drawShare(made.canvas, spec, () => !made.gone);
+      } catch {
+        made.failed = true;
+      }
+      if (!made.gone) redraw();
+    });
+  }, [redraw]);
+
+  // Other data (the review arriving, another language): every picture is out of date.
   useEffect(() => {
+    const store = pictures.current;
+    return () => {
+      for (const made of store.values()) release(made);
+      store.clear();
+    };
+  }, [base]);
+
+  // The picture on screen first; once it is there, the other layout and the other size.
+  useEffect(() => {
+    if (!base) return;
+    const store = pictures.current;
+    const specOf = (aLayout, aFormat) => ({ layout: aLayout, format: aFormat, poster: base.poster, stills: pickStills(base.stills, turn % turns), content: base.content });
+    draw(store, key, specOf(layout, format));
+    if (!entry?.done || navigator.connection?.saveData) return;
+    for (const aLayout of LAYOUTS) {
+      for (const aFormat of SIZES) draw(store, keyOf(aLayout, aFormat), specOf(aLayout, aFormat), true);
+    }
+    // The oldest ones go once there are more than a visit needs.
+    for (const [aKey, made] of store) {
+      if (store.size <= KEPT) break;
+      if (aKey === key || !made.done) continue;
+      release(made);
+      store.delete(aKey);
+    }
+  });
+
+  // Copy the finished picture onto the page before the frame is painted, so a switch
+  // never shows an empty frame. The canvas element itself is replaced when the frame
+  // turns from a button into a plain box, hence every commit.
+  useLayoutEffect(() => {
     const canvas = canvasRef.current;
-    if (!spec || !canvas) return undefined;
-    let current = true;
-    drawShare(canvas, spec, () => current)
-      .then((painted) => (painted ? canvasBlob(canvas) : null))
-      .then((blob) => { if (current && blob) setPicture({ spec, blob, failed: false }); })
-      .catch(() => { if (current) setPicture({ spec, blob: null, failed: true }); });
-    return () => { current = false; };
-  }, [spec]);
+    if (!canvas || !entry?.done || entry.gone) return;
+    if (canvas.dataset.shows === key && canvas.width === entry.canvas.width && canvas.height === entry.canvas.height) return;
+    canvas.width = entry.canvas.width;
+    canvas.height = entry.canvas.height;
+    canvas.getContext('2d').drawImage(entry.canvas, 0, 0);
+    canvas.dataset.shows = key;
+  });
+
+  // The file to share, made a moment after the picture has been on screen. The first
+  // picture of the visit has nothing moving around it and is made at once.
+  const filed = useRef(false);
+  useEffect(() => {
+    if (!entry?.done || entry.blob || entry.filing || entry.failed) return undefined;
+    const timer = window.setTimeout(() => {
+      entry.filing = true;
+      canvasBlob(entry.canvas)
+        .then((blob) => { entry.blob = blob; })
+        .catch(() => { entry.failed = true; })
+        .finally(() => {
+          entry.filing = false;
+          if (!entry.gone) redraw();
+        });
+    }, filed.current ? FILE_AFTER_MS : 0);
+    filed.current = true;
+    return () => window.clearTimeout(timer);
+  }, [entry, entry?.done, redraw]);
 
   const leaving = useRef(false);
   const goBack = () => {
@@ -155,13 +246,14 @@ function ShareView({ id }) {
     setTurn((value) => (value + 1) % turns);
   };
 
-  const ready = picture.spec === spec && picture.blob;
-  const failed = picture.spec === spec && picture.failed;
+  const shown = Boolean(entry?.done);
+  const ready = shown && Boolean(entry.blob);
+  const failed = Boolean(entry?.failed);
   const share = async () => {
     if (!ready || busy.current) return;
     busy.current = true;
     const { result, copied } = await sharePicture({
-      blob: picture.blob,
+      blob: entry.blob,
       fileName: shareFileName(id, layout, format),
       title: t('share.shareTitle', { title }),
       url: `${window.location.origin}/review/${id}`,
@@ -182,7 +274,7 @@ function ShareView({ id }) {
   const preview = (
     <>
       <canvas ref={canvasRef} width={w} height={h} role="img" aria-label={alt} />
-      {!ready ? <span className="sp-wait cr-mono" role="status">{failed ? t('share.drawFailed') : t('share.drawing')}</span> : null}
+      {!shown || failed ? <span className="sp-wait cr-mono" role="status">{failed ? t('share.drawFailed') : t('share.drawing')}</span> : null}
     </>
   );
 
