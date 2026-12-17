@@ -5,9 +5,9 @@ import { useLanguage } from '../../i18n/index.jsx';
 import { useDialogA11y } from '../../utils/dialogA11y.js';
 import './authDialogs.css';
 
-function Sheet({ labelledBy, onClose, children }) {
+function Sheet({ labelledBy, onClose, initialFocus, children }) {
   const panel = useRef(null);
-  useDialogA11y({ containerRef: panel, onClose });
+  useDialogA11y({ containerRef: panel, initialFocusRef: initialFocus, onClose });
   return (
     <div className="au cr-fade-in" onClick={onClose}>
       <div ref={panel} className="au-panel" role="dialog" aria-modal="true" aria-labelledby={labelledBy} tabIndex={-1} onClick={(event) => event.stopPropagation()}>
@@ -33,8 +33,9 @@ function Head({ id, crumb, display, onClose }) {
 const loginErrorKey = (error) => (error?.status === 429 ? 'auth.tooMany' : error?.status === 0 ? 'auth.offline' : 'auth.wrong');
 
 /** The password prompt. A device bound earlier is offered its passkey first, once. */
-export function LoginDialog({ onVerified, onClose }) {
+export function LoginDialog({ onVerified, onClose, expired = false }) {
   const { t } = useLanguage();
+  const field = useRef(null);
   const [password, setPassword] = useState('');
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -72,14 +73,15 @@ export function LoginDialog({ onVerified, onClose }) {
   };
 
   return (
-    <Sheet labelledBy="au-login-title" onClose={onClose}>
+    <Sheet labelledBy="au-login-title" onClose={onClose} initialFocus={field}>
       <Head id="au-login-title" crumb={t('auth.crumb')} display={t('auth.display')} onClose={onClose} />
-      <p className="au-note">{t('auth.intro')}</p>
+      {expired ? <p className="au-note" role="status">{t('auth.expired')}</p> : <p className="au-note">{t('auth.intro')}</p>}
       <form className="au-form" onSubmit={submit}>
         <label className="au-field">
           <span className="cr-mono">{t('auth.passwordLabel')}</span>
           <span className="au-input">
             <input
+              ref={field}
               type={shown ? 'text' : 'password'}
               value={password}
               autoComplete="current-password"

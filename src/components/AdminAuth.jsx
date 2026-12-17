@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { SESSION_REJECTED } from '../api/client.js';
 import { DeviceDialog, LoginDialog } from './admin/AuthDialogs.jsx';
 
 const AdminContext = createContext(null);
@@ -73,13 +74,29 @@ export function AdminProvider({ children }) {
     setShowModal(true);
   }, [logout]);
 
+  // The server refused the stored session (it expired while the app stayed open, or was
+  // ended elsewhere): say so and ask again, whatever page that happened on. A refusal of
+  // a token that is no longer the stored one is an old request finishing late.
+  const [expired, setExpired] = useState(false);
+  useEffect(() => {
+    const onRejected = (event) => {
+      if (!event.detail || event.detail !== localStorage.getItem(TOKEN_KEY)) return;
+      setExpired(true);
+      setShowDeviceManager(false);
+      reauth();
+    };
+    window.addEventListener(SESSION_REJECTED, onRejected);
+    return () => window.removeEventListener(SESSION_REJECTED, onRejected);
+  }, [reauth]);
+
   return (
     <AdminContext.Provider value={{ isAdmin, password, requireAuth, reauth, logout, openDeviceManager }}>
       {children}
       {showModal ? (
         <LoginDialog
-          onVerified={handleVerified}
-          onClose={() => { setShowModal(false); setPendingAction(null); }}
+          expired={expired}
+          onVerified={(token) => { setExpired(false); handleVerified(token); }}
+          onClose={() => { setShowModal(false); setPendingAction(null); setExpired(false); }}
         />
       ) : null}
       {showDeviceManager ? <DeviceDialog token={password} onClose={() => setShowDeviceManager(false)} /> : null}

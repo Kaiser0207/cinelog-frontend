@@ -92,6 +92,8 @@ function FillIn() {
       }
     } catch {
       setNote(t(dryRun ? 'data.previewFailed' : 'data.writeFailed'));
+      // A write that failed halfway may have stored some of it: show where things stand.
+      if (!dryRun) setRound((count) => count + 1);
     }
     setBusy('');
   };

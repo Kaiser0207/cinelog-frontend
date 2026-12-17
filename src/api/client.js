@@ -18,6 +18,18 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Fired on `window` when the server refuses a request that carried an admin token:
+ * the session is over (expired, or signed out elsewhere). `detail` is that token.
+ * AdminAuth listens and asks for the password again.
+ */
+export const SESSION_REJECTED = 'cinerooms:session-rejected';
+
+function bearerOf(init) {
+  const header = init?.headers?.Authorization || '';
+  return header.startsWith('Bearer ') ? header.slice(7) : '';
+}
+
 export function adminToken() {
   try {
     return globalThis.localStorage?.getItem(TOKEN_KEY) || '';
@@ -61,7 +73,14 @@ async function request(url, init, fetchImpl) {
     if (error?.name === 'AbortError') throw error;
     throw new ApiError(0, error?.message, url);
   }
-  if (!res.ok) throw new ApiError(res.status, await detailOf(res), url);
+  if (!res.ok) {
+    // The only 401/403 the server gives is "this token is not accepted".
+    const bearer = res.status === 401 || res.status === 403 ? bearerOf(init) : '';
+    if (bearer && typeof globalThis.dispatchEvent === 'function' && typeof globalThis.CustomEvent === 'function') {
+      globalThis.dispatchEvent(new CustomEvent(SESSION_REJECTED, { detail: bearer }));
+    }
+    throw new ApiError(res.status, await detailOf(res), url);
+  }
   if (res.status === 204) return null;
   const text = await res.text();
   if (!text) return null;

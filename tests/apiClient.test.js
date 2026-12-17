@@ -86,3 +86,22 @@ test('204 comes back as null, and no body means no Content-Type', async () => {
   assert.equal(seen.headers['Content-Type'], undefined);
   assert.equal(seen.body, undefined);
 });
+
+test('a refused admin token is announced, so the app can ask to sign in again', async () => {
+  const { SESSION_REJECTED } = await import('../src/api/client.js');
+  const heard = [];
+  // Node has no window: stand in for the one thing the client calls on it.
+  globalThis.dispatchEvent = (event) => { if (event.type === SESSION_REJECTED) heard.push(event.detail); return true; };
+  try {
+    const refuse = async () => json(403, { detail: 'Not authorized' });
+    await assert.rejects(apiSend('PUT', '/api/reviews/43', {}, { token: 'old', invalidate: false, fetchImpl: refuse }));
+    assert.deepEqual(heard, ['old']);
+    // Without a token there was no session to lose; other failures are not about the session.
+    await assert.rejects(apiGet('/api/library', { fetchImpl: refuse }));
+    await assert.rejects(apiSend('PUT', '/api/reviews/43', {}, { token: 'old', invalidate: false, fetchImpl: async () => json(500, { detail: 'boom' }) }));
+    assert.deepEqual(heard, ['old']);
+  } finally {
+    delete globalThis.dispatchEvent;
+  }
+});
+
