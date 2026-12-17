@@ -41,7 +41,8 @@ function RecentFilm({ item, vars, index, rise }) {
   const { t, lang } = useLanguage();
   const still = tmdb(item.backdrop_path, 780) || tmdb(item.poster_path, 780);
   const score = formatScore(item.total_score);
-  const watches = item.watch_dates.length;
+  // The days of a series are not viewings: following it for a week is seeing it once.
+  const watches = item.media_type === 'tv' ? 0 : item.watch_dates.length;
   return (
     // Two boxes: the entrance animation holds the outer one's transform for good, so the
     // press feedback needs a transform of its own on the inner one.
@@ -100,9 +101,9 @@ function MonthBlock({ items, today }) {
       ) : null}
       {watches.length > 0 && (
         <div ref={stripRef} className="hm-strip" role="group" aria-label={t('home.stripLabel', { year, month, monthName })}>
-          {watches.map(({ date, item }) => (
+          {watches.map(({ date, item, key }) => (
             <Link
-              key={`${date}-${item.id}`}
+              key={key}
               className="hm-poster cr-press"
               to={`/diary?ym=${ym}&day=${date}`}
               onClick={ignoreRepeat}

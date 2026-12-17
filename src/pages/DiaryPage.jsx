@@ -5,11 +5,11 @@ import { useAdmin } from '../components/AdminAuth.jsx';
 import { useLanguage } from '../i18n/index.jsx';
 import { cssVars } from '../lib/colors.js';
 import { formatDay } from '../lib/dates.js';
-import { episodeLine } from '../lib/episodes.js';
+import { episodesInMonth, formatEpisodes } from '../lib/episodes.js';
 import { displayTitle } from '../lib/titles.js';
 import { warmCase } from '../components/case/warmCase.js';
 import DiaryEntry from '../components/diary/DiaryEntry.jsx';
-import { allWatches, dayKey, groupByMonth, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, watchesByDay } from '../components/diary/diaryModel.js';
+import { allWatches, countedRows, dayKey, groupByMonth, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, watchesByDay } from '../components/diary/diaryModel.js';
 import Poster from '../components/shared/Poster.jsx';
 import Seg from '../components/shared/Seg.jsx';
 import { Empty } from '../components/shared/StateViews.jsx';
@@ -31,7 +31,7 @@ function Arrow({ back = false }) {
 
 // The month on a Monday-first grid, with the open day's films on a sheet in the colour
 // of the first of them.
-function Calendar({ watches, ym, dayParam, today, onMonth, onDay }) {
+function Calendar({ watches, counted, ym, dayParam, today, onMonth, onDay }) {
   const { t, lang } = useLanguage();
   const { isAdmin } = useAdmin();
   const { year, month, monthName } = monthParts(ym);
@@ -40,7 +40,8 @@ function Calendar({ watches, ym, dayParam, today, onMonth, onDay }) {
   const stops = useMemo(() => monthStops(watches, today), [watches, today]);
   const open = pickDay(dayParam, ym, byDay);
   const openWatches = open ? byDay.get(open) : [];
-  const total = [...byDay.values()].reduce((sum, list) => sum + list.length, 0);
+  // A series over several days of the month is one watch in the total, as in the statistics.
+  const total = useMemo(() => counted.filter((watch) => watch.date.slice(0, 7) === ym).length, [counted, ym]);
   const before = stepMonth(stops, ym, -1);
   const after = stepMonth(stops, ym, 1);
   const count = (n) => (n === 1 ? t('diary.countOne') : t('diary.countMany', { n }));
@@ -122,9 +123,10 @@ function Gallery({ watches }) {
             <small className="cr-mono">{list.length === 1 ? t('diary.countOne') : t('diary.countMany', { n: list.length })}</small>
           </h2>
           <div className="dy-gal-grid">
-            {list.map(({ key, date, item }) => {
-              // A series: the episodes of that day, printed along the foot of its poster.
-              const episodes = episodeLine(item, date, lang);
+            {list.map(({ key, date, item, season }) => {
+              // A series is here once per season: what was watched of it that month,
+              // printed along the foot of its poster.
+              const episodes = formatEpisodes(episodesInMonth(item, ym, season), lang);
               const title = [displayTitle(item, lang), episodes].filter(Boolean).join(GAP);
               return (
                 <Link
@@ -154,6 +156,7 @@ export default function DiaryPage() {
   const { items, today } = useLibrary();
   const [params, setParams] = useSearchParams();
   const watches = useMemo(() => allWatches(items), [items]);
+  const counted = useMemo(() => countedRows(items), [items]);
   const view = parseView(params.get('view'));
   // No month in the address: the month of the day it names, else this month if it has
   // a record, else the latest month that does.
@@ -192,6 +195,7 @@ export default function DiaryPage() {
       {view === 'cal' ? (
         <Calendar
           watches={watches}
+          counted={counted}
           ym={ym}
           dayParam={params.get('day')}
           today={today}
@@ -201,7 +205,7 @@ export default function DiaryPage() {
       ) : watches.length === 0 ? (
         <Empty title={t('diary.emptyTitle')} className="dy-empty">{t('diary.emptyBody')}</Empty>
       ) : view === 'gal' ? (
-        <Gallery watches={watches} />
+        <Gallery watches={counted} />
       ) : (
         <div className="dy-list">
           {watches.map((watch) => <DiaryEntry key={watch.key} watch={watch} showDate />)}

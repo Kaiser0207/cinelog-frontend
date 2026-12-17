@@ -1,4 +1,5 @@
 // The three numbers on the about page, counted from the library.
+import { countedWatches } from '../../lib/watches.js';
 
 /**
  * @returns {{ films: number, watches: number, since: string }} `since` is the year of the
@@ -8,8 +9,8 @@ export function siteNumbers(items) {
   let watches = 0;
   let earliest = '';
   for (const item of items || []) {
-    for (const date of item.watch_dates || []) {
-      if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}/.test(date)) continue;
+    // A series counts once per season per month, as it does in the statistics.
+    for (const { date } of countedWatches(item)) {
       watches += 1;
       if (!earliest || date < earliest) earliest = date;
     }

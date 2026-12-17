@@ -1,3 +1,5 @@
+import { countedWatches, watchKey } from '../../lib/watches.js';
+
 // The diary's arithmetic over the library: every watch as a row, which months can be
 // stepped to, how a month lays out on a Monday-first grid, which day is open. No React.
 
@@ -30,6 +32,29 @@ export function allWatches(items) {
     dates.forEach((date, index) => {
       rows.push({ date, item, nth: index + 1, key: `${date}-${item.id}` });
     });
+  }
+  return rows.sort((a, b) => {
+    if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+    return (b.item.id ?? 0) - (a.item.id ?? 0);
+  });
+}
+
+/**
+ * The watches that are counted, as { date, item, season, key }, newest first: the same
+ * rows as allWatches for films, but a series once for each season in each month
+ * (lib/watches.js). The poster wall and the month totals use these; the calendar and
+ * the timeline keep every day.
+ */
+export function countedRows(items) {
+  const rows = [];
+  for (const item of items || []) {
+    const seen = new Set();
+    for (const watch of countedWatches(item)) {
+      const key = watchKey(item, watch);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      rows.push({ date: watch.date, item, season: watch.season, key });
+    }
   }
   return rows.sort((a, b) => {
     if (a.date !== b.date) return a.date < b.date ? 1 : -1;

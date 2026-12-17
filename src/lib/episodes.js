@@ -35,6 +35,26 @@ export function episodesOn(item, date) {
     });
 }
 
+/**
+ * What was watched of one season in one month ('YYYY-MM'), with runs that touch or
+ * overlap joined: episodes 1–4 one evening and 5–9 another are [{ season, from: 1, to: 9 }].
+ */
+export function episodesInMonth(item, ym, season) {
+  if (!ym || !Array.isArray(item?.episodes)) return [];
+  const runs = item.episodes
+    .filter((entry) => (entry?.date || '').slice(0, 7) === ym && entry.season === season)
+    .map(clean)
+    .filter(Boolean)
+    .sort((a, b) => a.from - b.from);
+  const joined = [];
+  for (const run of runs) {
+    const previous = joined[joined.length - 1];
+    if (previous && run.from <= previous.to + 1) previous.to = Math.max(previous.to, run.to);
+    else joined.push({ ...run });
+  }
+  return joined;
+}
+
 // One entry: '第 1 季 5–9 集' / '第 1 季 第 10 集' / '特別篇 第 1 集'; 'S1 E5–9' / 'S1 E10' / 'Specials E1'.
 export function formatEpisodeRun(entry, lang = 'zh') {
   const run = clean(entry);

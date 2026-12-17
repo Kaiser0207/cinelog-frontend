@@ -72,3 +72,16 @@ test('site numbers: films, dated watches, the first year', () => {
   assert.deepEqual(siteNumbers([]), { films: 0, watches: 0, since: '' });
   assert.deepEqual(siteNumbers(undefined), { films: 0, watches: 0, since: '' });
 });
+
+test('site numbers: a series counts once per season per month', () => {
+  const series = {
+    media_type: 'tv',
+    watch_dates: ['2026-12-14', '2026-12-16', '2027-01-03'],
+    episodes: [
+      { date: '2026-12-14', season: 1, from: 1, to: 4 },
+      { date: '2026-12-16', season: 1, from: 5, to: 9 },
+      { date: '2027-01-03', season: 1, from: 10, to: 10 },
+    ],
+  };
+  assert.deepEqual(siteNumbers([series, { watch_dates: ['2025-03-01'] }]), { films: 2, watches: 3, since: '2025' });
+});

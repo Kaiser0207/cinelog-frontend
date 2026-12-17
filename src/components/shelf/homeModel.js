@@ -1,3 +1,5 @@
+import { countedWatches, watchKey } from '../../lib/watches.js';
+
 // The home page's arithmetic over the library: which films were watched last, which
 // month the diary block shows, and how the shelf is cut into rows. No React here.
 
@@ -25,14 +27,19 @@ export function recentFilms(items, count = 3) {
   return byRecent(items).filter((item) => lastWatch(item)).slice(0, count);
 }
 
-// 'YYYY-MM' -> every watch in that month as { date, item }, oldest first. A film watched
-// on two days is there twice; two films on one day are both there.
+// 'YYYY-MM' -> every watch in that month as { date, item, key }, oldest first. A film
+// watched on two days is there twice; two films on one day are both there. A series is
+// there once for each season watched that month, on the last day of it (lib/watches.js).
 export function watchesInMonth(items, ym) {
   const found = [];
   if (!ym) return found;
   for (const item of items || []) {
-    for (const date of new Set(item.watch_dates || [])) {
-      if (date.slice(0, 7) === ym) found.push({ date: date.slice(0, 10), item });
+    const seen = new Set();
+    for (const watch of countedWatches(item)) {
+      const key = watchKey(item, watch);
+      if (watch.date.slice(0, 7) !== ym || seen.has(key)) continue;
+      seen.add(key);
+      found.push({ date: watch.date, item, key });
     }
   }
   return found.sort((a, b) => {

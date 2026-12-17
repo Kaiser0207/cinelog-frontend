@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { episodeLine, episodesOn, formatEpisodeRun, formatEpisodes, lastEpisode } from '../src/lib/episodes.js';
+import { episodeLine, episodesInMonth, episodesOn, formatEpisodeRun, formatEpisodes, lastEpisode } from '../src/lib/episodes.js';
 
 const series = {
   id: 44,
@@ -83,4 +83,15 @@ test('the furthest point is the highest episode of the highest season; specials 
   assert.deepEqual(lastEpisode([{ season: 1, from: 1, to: 4 }, { season: 2, from: 1, to: 2 }, { season: 0, from: 1, to: 3 }]), { season: 2, episode: 2 });
   assert.equal(lastEpisode([null, { season: 0, from: 1, to: 1 }]), null);
   assert.equal(lastEpisode(undefined), null);
+});
+
+test('a season across a month: runs that touch or overlap are joined', () => {
+  assert.deepEqual(episodesInMonth(series, '2026-12', 1), [{ season: 1, from: 1, to: 10 }]);
+  assert.equal(formatEpisodes(episodesInMonth(series, '2026-12', 1), 'zh'), '第 1 季 1–10 集');
+  assert.deepEqual(episodesInMonth(series, '2026-12', 2), [{ season: 2, from: 1, to: 1 }]);
+  assert.deepEqual(episodesInMonth(series, '2026-11', 1), []);
+  const gap = { episodes: [{ date: '2026-12-01', season: 1, from: 1, to: 2 }, { date: '2026-12-09', season: 1, from: 5, to: 6 }, { date: '2027-01-01', season: 1, from: 3, to: 4 }] };
+  assert.equal(formatEpisodes(episodesInMonth(gap, '2026-12', 1), 'en'), 'S1 E1–2, S1 E5–6');
+  assert.deepEqual(episodesInMonth(gap, '2026-12', null), []);
+  assert.deepEqual(episodesInMonth({ id: 1 }, '2026-12', 1), []);
 });

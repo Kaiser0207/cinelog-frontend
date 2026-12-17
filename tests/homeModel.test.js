@@ -71,3 +71,20 @@ test('evenRows cuts into the fewest rows, as even as possible, keeping the order
   assert.deepEqual(evenRows(list(5), 2).flat(), list(5));
   assert.deepEqual(sizes(3, 0), [1, 1, 1]);
 });
+
+test('a series is in the month once per season, on the last day of it', () => {
+  const series = {
+    id: 44,
+    media_type: 'tv',
+    watch_dates: ['2026-12-14', '2026-12-16', '2026-12-17'],
+    episodes: [
+      { date: '2026-12-14', season: 1, from: 1, to: 4 },
+      { date: '2026-12-16', season: 1, from: 5, to: 9 },
+      { date: '2026-12-17', season: 1, from: 10, to: 10 },
+      { date: '2026-12-17', season: 2, from: 1, to: 1 },
+    ],
+  };
+  const watches = watchesInMonth([series, film(1, '2026-12-16')], '2026-12');
+  assert.deepEqual(watches.map((w) => [w.date, w.item.id]), [['2026-12-16', 1], ['2026-12-17', 44], ['2026-12-17', 44]]);
+  assert.equal(new Set(watches.map((w) => w.key)).size, 3, 'every poster has its own key');
+});

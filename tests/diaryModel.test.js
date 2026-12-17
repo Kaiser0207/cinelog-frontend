@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allWatches, dayKey, dotted, groupByMonth, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, watchesByDay } from '../src/components/diary/diaryModel.js';
+import { allWatches, countedRows, dayKey, dotted, groupByMonth, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, watchesByDay } from '../src/components/diary/diaryModel.js';
 
 const film = (id, ...watch_dates) => ({ id, watch_dates });
 const brief = (rows) => rows.map((row) => [row.date, row.item.id, row.nth]);
@@ -94,4 +94,24 @@ test('dayKey and dotted format dates by slicing', () => {
   assert.equal(dayKey('2026-07', 4), '2026-07-04');
   assert.equal(dotted('2026-10-08'), '2026.10.08');
   assert.equal(dotted(''), '');
+});
+
+test('countedRows keeps every film day but a series once per season per month', () => {
+  const series = {
+    id: 44,
+    media_type: 'tv',
+    watch_dates: ['2026-11-30', '2026-12-14', '2026-12-16'],
+    episodes: [
+      { date: '2026-11-30', season: 1, from: 1, to: 2 },
+      { date: '2026-12-14', season: 1, from: 3, to: 4 },
+      { date: '2026-12-16', season: 1, from: 5, to: 9 },
+    ],
+  };
+  const rows = countedRows([series, film(1, '2026-12-15', '2026-12-16', '2026-12-16')]);
+  assert.deepEqual(rows.map((row) => [row.date, row.item.id, row.season]), [
+    ['2026-12-16', 44, 1], ['2026-12-16', 1, undefined], ['2026-12-15', 1, undefined], ['2026-11-30', 44, 1],
+  ]);
+  assert.equal(allWatches([series]).length, 3, 'the calendar and the timeline still have every day');
+  assert.deepEqual(groupByMonth(rows).map((month) => [month.ym, month.watches.length]), [['2026-12', 3], ['2026-11', 1]]);
+  assert.deepEqual(countedRows(null), []);
 });
