@@ -48,6 +48,9 @@ test('known problems get their own words', () => {
   assert.equal(problemKey({ error: 'TMDB_API_KEY is not configured' }), 'data.problemNoKey');
   assert.equal(problemKey({ error: 'TMDB request failed (ReadTimeout)' }), 'data.problemTmdb');
   assert.equal(problemKey({ error: 'could not read the poster' }), 'data.problemPoster');
+  assert.equal(problemKey({ error: 'no clip is safely this song' }), 'data.problemClip');
+  assert.equal(problemKey({ error: 'clip lookup postponed to the next run' }), 'data.problemClipLater');
+  assert.equal(problemKey({ error: 'preview search is unavailable' }), 'data.problemClipDown');
   assert.equal(problemKey({ error: 'something new' }), '');
 });
 

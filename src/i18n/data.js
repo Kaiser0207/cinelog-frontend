@@ -9,7 +9,7 @@ export default {
     gateLogin: '登入',
 
     stepFill: '補齊舊資料',
-    fillIntro: '新介面要用的片名、劇照、顏色和試聽檔，舊的片還沒有。這裡只會填空的欄位，已經有的不會動。',
+    fillIntro: '片名、劇照、顏色和試聽檔還沒有的片，在這裡補。只會填空的欄位，已經有的不會動。試聽檔只在歌名相同、專輯名稱又有片名時才自動配，其餘留給你選。',
     statusLoading: '讀取現況…',
     statusFailed: '現況讀不到。',
     statusTotal: '共 {n} 部',
@@ -44,6 +44,9 @@ export default {
     problemNoKey: '伺服器沒有設定 TMDB 金鑰，片名和劇照補不了。',
     problemTmdb: 'TMDB 當下沒有回應',
     problemPoster: '海報讀不到，算不出顏色',
+    problemClip: '沒有夠確定的試聽，請到編輯頁自己選',
+    problemClipLater: '這次先查到這裡，再按一次會接著查',
+    problemClipDown: '試聽檔暫時查不到，晚點再試。',
     problemWhole: '整批',
 
     stepAudit: '配樂核對',
@@ -90,7 +93,7 @@ export default {
     gateLogin: 'Sign in',
 
     stepFill: 'Fill in old data',
-    fillIntro: 'Older films lack the titles, stills, colours and clips the new site uses. Only empty fields are filled; nothing that is already there changes.',
+    fillIntro: 'Titles, stills, colours and clips that films still lack are filled in here. Only empty fields are filled; nothing that is already there changes. A clip is matched on its own only when the song’s name is the same and the album names the film; the rest is left to you.',
     statusLoading: 'Loading the status…',
     statusFailed: 'The status could not be loaded.',
     statusTotal: '{n} films',
@@ -125,6 +128,9 @@ export default {
     problemNoKey: 'The server has no TMDB key, so titles and stills cannot be filled.',
     problemTmdb: 'TMDB did not answer',
     problemPoster: 'The poster could not be read, so no colour',
+    problemClip: 'No clip is surely this song — pick one on the edit page',
+    problemClipLater: 'Looked up this far for now; run it again to go on',
+    problemClipDown: 'Clips cannot be looked up right now. Try again later.',
     problemWhole: 'All',
 
     stepAudit: 'Check the clips',

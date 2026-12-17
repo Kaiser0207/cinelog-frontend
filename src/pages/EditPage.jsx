@@ -528,6 +528,7 @@ function EditForm({ review, base, initial, hadDraft, resumed, onReload, onFeatur
       <section className="ed-step">
         <h2 className="ed-label cr-mono"><span>03</span>{t('edit.stepMusic')}</h2>
         <MusicPicker
+          reviewId={review.id}
           track={form.track}
           preview={form.preview}
           onTrack={(track) => change({ track, preview: null })}

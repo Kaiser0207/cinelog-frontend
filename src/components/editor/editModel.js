@@ -282,6 +282,12 @@ export function samePreview(a, b) {
   return a.itunes_id && b.itunes_id ? a.itunes_id === b.itunes_id : a.url === b.url;
 }
 
+/** The candidate the server named as safely the chosen song, or null. */
+export function suggestedClip(candidates, suggestedId) {
+  if (suggestedId === null || suggestedId === undefined) return null;
+  return (candidates || []).find((item) => item && item.itunes_id === suggestedId && item.url) || null;
+}
+
 /** A still's address at thumbnail size; anything that is not a catalogue image is left alone. */
 export function thumbUrl(url) {
   return text(url).replace(/(\/\/image\.tmdb\.org\/t\/p\/)(?:w\d+|original)\//, '$1w300/');

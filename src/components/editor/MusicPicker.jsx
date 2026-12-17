@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiGet } from '../../api/client.js';
 import { useLanguage } from '../../i18n/index.jsx';
-import { cleanPreview, previewQuery, samePreview } from './editModel.js';
+import { cleanPreview, previewQuery, samePreview, suggestedClip } from './editModel.js';
 
 const SEARCH_DELAY_MS = 400;
 
@@ -31,22 +31,30 @@ function useTrackSearch(query) {
   return answer.key === key ? answer : { status: 'loading', results: [] };
 }
 
-/** The 30-second clips on offer for a song name and an artist. */
-function useCandidates(name, artist) {
-  const [answer, setAnswer] = useState({ key: '', status: 'idle', candidates: [] });
-  const key = name ? `${name}\n${artist}` : '';
+/**
+ * The 30-second clips on offer for a song name and an artist. With the song's whole name
+ * and the review it is for, the server also says which clip is safely that song.
+ */
+function useCandidates(name, artist, song, reviewId) {
+  const [answer, setAnswer] = useState({ key: '', status: 'idle', candidates: [], suggested: null });
+  const asks = Boolean(song && reviewId);
+  const key = name ? `${name}\n${artist}\n${asks ? song : ''}` : '';
   useEffect(() => {
     if (!key) return undefined;
     const controller = new AbortController();
-    apiGet('/api/music/preview-search', { params: { name, artist }, admin: true, signal: controller.signal })
-      .then((data) => setAnswer({ key, status: 'ready', candidates: Array.isArray(data?.candidates) ? data.candidates.filter((item) => item?.url) : [] }))
+    const params = asks ? { name, artist, song, review_id: reviewId } : { name, artist };
+    apiGet('/api/music/preview-search', { params, admin: true, signal: controller.signal })
+      .then((data) => {
+        const candidates = Array.isArray(data?.candidates) ? data.candidates.filter((item) => item?.url) : [];
+        setAnswer({ key, status: 'ready', candidates, suggested: suggestedClip(candidates, data?.suggested) });
+      })
       .catch((error) => {
-        if (error?.name !== 'AbortError') setAnswer({ key, status: 'error', candidates: [] });
+        if (error?.name !== 'AbortError') setAnswer({ key, status: 'error', candidates: [], suggested: null });
       });
     return () => controller.abort();
-  }, [key, name, artist]);
-  if (!key) return { status: 'idle', candidates: [] };
-  return answer.key === key ? answer : { status: 'loading', candidates: [] };
+  }, [key, name, artist, song, reviewId, asks]);
+  if (!key) return { status: 'idle', candidates: [], suggested: null };
+  return answer.key === key ? answer : { status: 'loading', candidates: [], suggested: null };
 }
 
 /** One clip at a time, started by a tap. */
@@ -89,12 +97,15 @@ const seconds = (ms) => (Number.isFinite(ms) && ms > 0 ? `${Math.floor(ms / 6000
 /**
  * The song for a review and the 30-second clip the site plays on arrival.
  *
- *   <MusicPicker track={{ id, name, artist } | null} preview={preview | null} onTrack={…} onPreview={…} />
+ *   <MusicPicker reviewId={43} track={{ id, name, artist } | null} preview={preview | null} onTrack={…} onPreview={…} />
  *
- * Choosing a song drops the old clip: several versions of one song exist, so the clip is
- * picked by ear from the candidates rather than matched automatically.
+ * The site plays the clip, not the song, so a song without a clip is silent. Choosing a
+ * song drops the old clip; the new one is taken on its own only when the server finds one
+ * that is safely that song (the same name, on an album that names the film) and is marked
+ * as such so it gets listened to. Otherwise it is picked by ear, and until then a warning
+ * says the film has no music.
  */
-export default function MusicPicker({ track, preview, onTrack, onPreview }) {
+export default function MusicPicker({ reviewId, track, preview, onTrack, onPreview }) {
   const { t } = useLanguage();
   const [query, setQuery] = useState('');
   // Other words for the clip search, when the song's own name finds the wrong versions.
@@ -102,13 +113,28 @@ export default function MusicPicker({ track, preview, onTrack, onPreview }) {
   const [typedWords, setTypedWords] = useState('');
   const search = useTrackSearch(query);
   const auto = previewQuery(track);
-  const lookup = words ? { name: words, artist: '' } : auto;
-  const { status, candidates } = useCandidates(lookup.name, lookup.artist);
+  const lookup = words ? { name: words, artist: '', song: '' } : { ...auto, song: track?.name || '' };
+  const { status, candidates, suggested } = useCandidates(lookup.name, lookup.artist, lookup.song, reviewId);
   const audition = useAudition();
+  // The song picked just now still owes its clip (its id), and the clip taken for it.
+  const [owed, setOwed] = useState('');
+  const [taken, setTaken] = useState(null);
+
+  // Only a song picked in this visit: opening a film must not change what is stored.
+  useEffect(() => {
+    if (!owed || (status !== 'ready' && status !== 'error')) return;
+    setOwed('');
+    if (owed !== track?.id || preview || !suggested) return;
+    const clip = cleanPreview(suggested);
+    setTaken(clip);
+    onPreview(clip);
+  }, [owed, status, track?.id, preview, suggested, onPreview]);
 
   const pick = (found) => {
     audition.stop();
     onTrack({ id: found.track_id, name: found.name || '', artist: found.artist || '' });
+    setOwed(found.track_id);
+    setTaken(null);
     setQuery('');
     setWords('');
     setTypedWords('');
@@ -116,9 +142,12 @@ export default function MusicPicker({ track, preview, onTrack, onPreview }) {
   const remove = () => {
     audition.stop();
     onTrack(null);
+    setOwed('');
+    setTaken(null);
     setWords('');
     setTypedWords('');
   };
+  const silent = Boolean(track) && !preview && !owed && (status === 'ready' || status === 'error');
 
   // The clip in use is always in the list, even when this search does not find it.
   const listed = preview && !candidates.some((item) => samePreview(item, preview)) ? [preview, ...candidates] : candidates;
@@ -170,7 +199,9 @@ export default function MusicPicker({ track, preview, onTrack, onPreview }) {
       {track || preview ? (
         <div className="mp-clips">
           <h3 className="cr-mono">{t('edit.previewTitle')}</h3>
-          <p className="ed-note">{t('edit.previewHint')}</p>
+          {silent
+            ? <p className="mp-warn" role="status">{t(suggested ? 'edit.previewMissingSuggested' : 'edit.previewMissing')}</p>
+            : <p className="ed-note">{t('edit.previewHint')}</p>}
           {status === 'loading' ? <p className="ed-note" role="status">{t('edit.previewLoading')}</p> : null}
           {status === 'error' ? <p className="ed-note" role="alert">{t('edit.previewFailed')}</p> : null}
           {status === 'ready' && listed.length === 0 ? <p className="ed-note" role="status">{t('edit.previewEmpty')}</p> : null}
@@ -196,11 +227,12 @@ export default function MusicPicker({ track, preview, onTrack, onPreview }) {
                     role="radio"
                     aria-checked={chosen}
                     aria-label={t('edit.previewUse', { name: [label, detail].filter(Boolean).join('，') })}
-                    onClick={() => onPreview(cleanPreview(item))}
+                    onClick={() => { setTaken(null); onPreview(cleanPreview(item)); }}
                   >
                     <b>{label}</b>
                     {detail ? <span className="cr-mono">{detail}</span> : null}
-                    {chosen ? <span className="mp-tag cr-mono">{t('edit.previewCurrent')}</span> : null}
+                    {chosen ? <span className="mp-tag cr-mono">{t(samePreview(item, taken) ? 'edit.previewAuto' : 'edit.previewCurrent')}</span> : null}
+                    {!preview && samePreview(item, suggested) ? <span className="mp-tag cr-mono">{t('edit.previewSuggested')}</span> : null}
                     {audition.failed === item.url ? <span className="mp-fail">{t('edit.previewPlayFailed')}</span> : null}
                   </button>
                 </li>
@@ -208,7 +240,7 @@ export default function MusicPicker({ track, preview, onTrack, onPreview }) {
             })}
             <li data-chosen={!preview ? '' : undefined}>
               <span className="mp-play mp-play-none" aria-hidden="true" />
-              <button type="button" className="mp-use" role="radio" aria-checked={!preview} onClick={() => { audition.stop(); onPreview(null); }}>
+              <button type="button" className="mp-use" role="radio" aria-checked={!preview} onClick={() => { audition.stop(); setTaken(null); onPreview(null); }}>
                 <b>{t('edit.previewOff')}</b>
               </button>
             </li>

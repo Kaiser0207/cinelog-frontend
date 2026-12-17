@@ -57,7 +57,7 @@ function useAdminGet(path, again = 0) {
 function Problem({ problem }) {
   const { t } = useLanguage();
   const key = problemKey(problem);
-  const where = problem.review_id == null ? t('data.problemWhole') : `#${problem.review_id}`;
+  const where = problem.review_id == null ? t('data.problemWhole') : problem.title || `#${problem.review_id}`;
   const group = FILL_GROUPS.includes(problem.field) ? t(`data.group_${problem.field}`) : problem.field;
   return <li>{[where, group, key ? t(key) : problem.error].filter(Boolean).join('　')}</li>;
 }

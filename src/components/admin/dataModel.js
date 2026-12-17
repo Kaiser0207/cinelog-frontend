@@ -64,6 +64,9 @@ export function problemKey(problem) {
   if (/TMDB_API_KEY/.test(text)) return 'data.problemNoKey';
   if (/TMDB request failed/.test(text)) return 'data.problemTmdb';
   if (/could not read the poster/.test(text)) return 'data.problemPoster';
+  if (/no clip is safely this song/.test(text)) return 'data.problemClip';
+  if (/clip lookup postponed/.test(text)) return 'data.problemClipLater';
+  if (/preview search is unavailable/.test(text)) return 'data.problemClipDown';
   return '';
 }
 

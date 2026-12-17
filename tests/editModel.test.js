@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   backdropChoices, blockedKey, buildUpdate, canSwitchMode, cleanScore, computeTotal, draftKey, draftPayload, formFromDraft,
   formFromReview, isDirty, localDraftKey, partsReady, pickDraft, previewQuery, roundTenth, samePreview, saveErrorKey, startParts, thumbUrl,
-  seenElsewhere, watchDraft, watchEditBody, watchEditProblem, watchRows,
+  seenElsewhere, suggestedClip, watchDraft, watchEditBody, watchEditProblem, watchRows,
 } from '../src/components/editor/editModel.js';
 
 const FILM = {
@@ -244,6 +244,17 @@ test('a series watch keeps its episodes, and runs may share a day', () => {
   assert.deepEqual([...seenElsewhere(rows, 2, 1)], [5, 6, 7, 8, 9]);
   assert.deepEqual([...seenElsewhere(rows, 1, 2)], []);
   assert.deepEqual([...seenElsewhere(null, 1, 1)], []);
+});
+
+test('the suggested clip is the candidate the server named, if it is among them', () => {
+  const candidates = [{ itunes_id: 1, url: 'https://a/1.m4a' }, { itunes_id: 2, url: 'https://a/2.m4a' }, { itunes_id: 3 }];
+  assert.equal(suggestedClip(candidates, 2), candidates[1]);
+  assert.equal(suggestedClip(candidates, 9), null);
+  // Named, but with nothing to play.
+  assert.equal(suggestedClip(candidates, 3), null);
+  assert.equal(suggestedClip(candidates, null), null);
+  assert.equal(suggestedClip(candidates, undefined), null);
+  assert.equal(suggestedClip(null, 1), null);
 });
 
 test('each kind of failed save gets its own message', () => {

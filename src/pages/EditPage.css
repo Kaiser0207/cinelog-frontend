@@ -288,6 +288,8 @@
 .mp-list > li[data-chosen] .mp-use b { color: var(--pink); }
 .mp-tag { align-self: flex-start; color: var(--pink); }
 .mp-fail { font: 400 12px/1.5 var(--cjk); opacity: .8; }
+/* A song with no clip is silent on the site: said in the accent colour, not as a quiet note. */
+.mp-warn { margin-top: 8px; color: var(--pink); font: 700 13px/1.6 var(--cjk); overflow-wrap: anywhere; }
 .mp-words {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
