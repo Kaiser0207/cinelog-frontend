@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
+import { Analytics } from '@vercel/analytics/react';
 import { ToastProvider } from './components/Toast';
 import { AdminProvider } from './components/AdminAuth';
 import { LanguageProvider } from './i18n/index.jsx';
@@ -143,6 +144,7 @@ export default function App() {
           </LibraryProvider>
         </ToastProvider>
       </AdminProvider>
+      <Analytics />
     </LanguageProvider>
   );
 }
