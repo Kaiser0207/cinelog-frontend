@@ -3,8 +3,10 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { apiGet, apiSend } from '../api/client.js';
 import { useLibrary } from '../api/library.jsx';
 import {
-  buildLog, cleanScore, diaryLink, findLogged, logErrorKey, readPrefill, resolveDay,
+  buildLog, cleanScore, diaryLink, findLogged, lastEpisode, logErrorKey, readPrefill, resolveDay, seasonList, suggestStart,
+  watchedEpisodes,
 } from '../components/add/addModel.js';
+import EpisodePicker from '../components/add/EpisodePicker.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -24,11 +26,12 @@ import './AddPage.css';
 const SCORE_REST = 7.5;
 
 // One shape for the film card, whether it came from the search or from the library.
+const kindOf = (source) => (source.media_type === 'tv' ? 'tv' : 'movie');
 const fromSearch = (film) => ({
-  tmdb_id: film.tmdb_id, title: film.title, poster_path: film.poster_path || null, year: filmYear(film),
+  tmdb_id: film.tmdb_id, media_type: kindOf(film), title: film.title, poster_path: film.poster_path || null, year: filmYear(film),
 });
 const fromLibrary = (item, lang) => ({
-  tmdb_id: item.tmdb_id, title: displayTitle(item, lang), poster_path: item.poster_path || null, year: item.release_year ? String(item.release_year) : '',
+  tmdb_id: item.tmdb_id, media_type: kindOf(item), title: displayTitle(item, lang), poster_path: item.poster_path || null, year: item.release_year ? String(item.release_year) : '',
 });
 
 function useGoBack() {
@@ -77,6 +80,28 @@ function useSwatches(posterPath, enabled) {
   return answer.key === key ? answer : { status: 'loading', auto: null, swatches: [] };
 }
 
+/**
+ * A series' seasons and their episode counts. One already in the library brings them
+ * along; a new one is asked for. When that fails the page falls back to typed numbers.
+ */
+function useSeasons(film, logged) {
+  const [answer, setAnswer] = useState({ key: 0, status: 'idle', seasons: [] });
+  const key = film?.media_type === 'tv' && !logged ? film.tmdb_id : 0;
+  useEffect(() => {
+    if (!key) return undefined;
+    const controller = new AbortController();
+    apiGet(`/api/movies/${key}`, { params: { media_type: 'tv' }, signal: controller.signal })
+      .then((data) => setAnswer({ key, status: 'ready', seasons: seasonList(data?.seasons) }))
+      .catch((error) => {
+        if (error?.name !== 'AbortError') setAnswer({ key, status: 'error', seasons: [] });
+      });
+    return () => controller.abort();
+  }, [key]);
+  if (film?.media_type !== 'tv') return { status: 'idle', seasons: [] };
+  if (logged) return { status: 'ready', seasons: seasonList(logged.seasons) };
+  return answer.key === key ? answer : { status: 'loading', seasons: [] };
+}
+
 function LogForm() {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
@@ -86,15 +111,19 @@ function LogForm() {
   const prefill = useMemo(() => readPrefill(params), [params]);
 
   const [query, setQuery] = useState(prefill.query);
+  const prefillKind = prefill.series ? 'tv' : 'movie';
   const [film, setFilm] = useState(() => {
-    const logged = prefill.series ? null : findLogged(items, prefill.tmdbId);
+    const logged = findLogged(items, prefill.tmdbId, prefillKind);
     return logged ? fromLibrary(logged, lang) : null;
   });
-  const [fetching, setFetching] = useState(() => Boolean(prefill.tmdbId && !prefill.series && !findLogged(items, prefill.tmdbId)));
+  const [fetching, setFetching] = useState(() => Boolean(prefill.tmdbId && !findLogged(items, prefill.tmdbId, prefillKind)));
   const [dayMode, setDayMode] = useState('today');
   const [customDay, setCustomDay] = useState('');
   const [score, setScore] = useState(null);
   const [colour, setColour] = useState(null);
+  // null and undefined mean "go with the suggestion"; a tap replaces it.
+  const [seasonChoice, setSeasonChoice] = useState(null);
+  const [rangeChoice, setRangeChoice] = useState(undefined);
   const [saving, setSaving] = useState(false);
   const [errorKey, setErrorKey] = useState('');
 
@@ -102,9 +131,9 @@ function LogForm() {
   useEffect(() => {
     if (!fetching) return undefined;
     const controller = new AbortController();
-    apiGet(`/api/movies/${prefill.tmdbId}`, { signal: controller.signal })
+    apiGet(`/api/movies/${prefill.tmdbId}`, { params: { media_type: prefillKind }, signal: controller.signal })
       .then((data) => {
-        if (data?.tmdb_id && data.media_type !== 'tv') setFilm((current) => current || fromSearch(data));
+        if (data?.tmdb_id && kindOf(data) === prefillKind) setFilm((current) => current || fromSearch(data));
         setFetching(false);
       })
       .catch((error) => {
@@ -112,23 +141,37 @@ function LogForm() {
         if (error?.name !== 'AbortError') setFetching(false);
       });
     return () => controller.abort();
-  }, [fetching, prefill.tmdbId]);
+  }, [fetching, prefill.tmdbId, prefillKind]);
 
-  const logged = film ? findLogged(items, film.tmdb_id) : null;
+  const isSeries = film?.media_type === 'tv';
+  const logged = film ? findLogged(items, film.tmdb_id, film.media_type) : null;
   const seen = logged?.watch_dates?.length || 0;
+
+  // Series: which season and which run of episodes this entry covers.
+  const { status: seasonStatus, seasons } = useSeasons(film, logged);
+  const suggested = suggestStart(logged?.episodes, seasons);
+  const season = seasonChoice ?? suggested.season;
+  const range = rangeChoice !== undefined
+    ? rangeChoice
+    : suggested.episode && season === suggested.season ? { from: suggested.episode, to: suggested.episode } : null;
+  const reached = lastEpisode(logged?.episodes);
+  const reachedTotal = reached ? seasons.find((entry) => entry.season_number === reached.season)?.episode_count || 0 : 0;
   const { status: swatchStatus, auto, swatches } = useSwatches(film?.poster_path, Boolean(film) && !logged);
   const autoHex = swatches.find((swatch) => swatch.colors?.c === auto?.c)?.hex || null;
   const chosenHex = colour || autoHex;
   const colours = logged ? logged.colors : swatches.find((swatch) => swatch.hex === chosenHex)?.colors || auto;
 
   const day = resolveDay(dayMode, customDay, today);
-  const already = Boolean(logged && day && logged.watch_dates?.includes(day));
-  const body = buildLog({ film, day, score, colour, autoColour: autoHex, logged: Boolean(logged) });
+  // A film is logged once a day. A series can gain more episodes on a day it already has.
+  const already = Boolean(logged && !isSeries && day && logged.watch_dates?.includes(day));
+  const body = buildLog({ film, day, score, colour, autoColour: autoHex, logged: Boolean(logged), season, range });
   const todayParts = parseDay(today);
 
   const pickFilm = (picked) => {
     setFilm(picked ? fromSearch(picked) : null);
     setColour(null);
+    setSeasonChoice(null);
+    setRangeChoice(undefined);
     setErrorKey('');
   };
 
@@ -144,7 +187,13 @@ function LogForm() {
     setErrorKey('');
     try {
       const result = await apiSend('POST', '/api/log', body);
-      addToast(t(result.created ? 'add.savedNew' : 'add.savedAgain', { title: film.title, n: result.watch_count }), 'success');
+      const episodes = isSeries ? (range.from === range.to ? String(range.from) : `${range.from}–${range.to}`) : '';
+      addToast(
+        isSeries
+          ? t('add.savedEpisodes', { title: film.title, episodes })
+          : t(result.created ? 'add.savedNew' : 'add.savedAgain', { title: film.title, n: result.watch_count }),
+        'success',
+      );
       navigate(next === 'edit' ? `/edit/${result.review_id}` : diaryLink(day));
     } catch (error) {
       setErrorKey(logErrorKey(error));
@@ -167,26 +216,27 @@ function LogForm() {
             <div className="ad-film-text">
               <h3 className="ad-film-title">{film.title}</h3>
               {meta ? <p className="cr-mono">{meta}</p> : null}
-              {seen ? <p className="ad-film-seen cr-mono">{t('add.seenBefore', { n: seen, next: seen + 1 })}</p> : null}
+              {isSeries && reached ? (
+                <p className="ad-film-seen cr-mono">
+                  {t(reachedTotal ? 'add.reachedOf' : 'add.reached', { season: reached.season, episode: reached.episode, total: reachedTotal })}
+                </p>
+              ) : null}
+              {!isSeries && seen ? <p className="ad-film-seen cr-mono">{t('add.seenBefore', { n: seen, next: seen + 1 })}</p> : null}
               <button type="button" className="ad-change" onClick={() => pickFilm(null)}>{t('add.change')}</button>
             </div>
           </div>
         ) : fetching ? (
           <p className="ad-note" role="status">{t('add.filmLoading')}</p>
         ) : (
-          <>
-            {prefill.series ? <p className="ad-note">{t('add.filmsOnly')}</p> : null}
-            <FilmPicker
-              query={query}
-              onQuery={setQuery}
-              picked={null}
-              onPick={pickFilm}
-              moviesOnly
-              label={t('add.stepFilm')}
-              placeholder={t('add.filmPlaceholder')}
-              className="ad-picker"
-            />
-          </>
+          <FilmPicker
+            query={query}
+            onQuery={setQuery}
+            picked={null}
+            onPick={pickFilm}
+            label={t('add.stepFilm')}
+            placeholder={t('add.filmPlaceholder')}
+            className="ad-picker"
+          />
         )}
       </section>
 
@@ -216,12 +266,30 @@ function LogForm() {
         {already ? <p className="ad-note" role="status">{t('add.dayAlready')}</p> : null}
       </section>
 
+      {isSeries ? (
+        <section className="ad-step">
+          <h2 className="ad-label cr-mono"><span>03</span>{t('add.stepEpisodes')}</h2>
+          {seasonStatus === 'loading' ? (
+            <p className="ad-note" role="status">{t('add.seasonsLoading')}</p>
+          ) : (
+            <EpisodePicker
+              seasons={seasons}
+              season={season}
+              onSeason={(next, keepRange) => { setSeasonChoice(next); if (!keepRange) setRangeChoice(undefined); }}
+              range={range}
+              onRange={setRangeChoice}
+              watched={watchedEpisodes(logged?.episodes, season)}
+            />
+          )}
+        </section>
+      ) : null}
+
       {logged ? (
-        <p className="ad-note ad-kept">{t('add.keptAsIs')}</p>
+        <p className="ad-note ad-kept">{t(isSeries ? 'add.keptAsIsSeries' : 'add.keptAsIs')}</p>
       ) : (
         <>
           <section className="ad-step">
-            <h2 className="ad-label cr-mono"><span>03</span>{t('add.stepScore')}</h2>
+            <h2 className="ad-label cr-mono"><span>{isSeries ? '04' : '03'}</span>{t('add.stepScore')}</h2>
             <div className="ad-score" data-empty={score === null ? '' : undefined}>
               <output className="ad-num">{score === null ? '–' : formatScore(score)}</output>
               <input
@@ -246,7 +314,7 @@ function LogForm() {
 
           {film ? (
             <section className="ad-step">
-              <h2 className="ad-label cr-mono"><span>04</span>{t('add.stepColour')}</h2>
+              <h2 className="ad-label cr-mono"><span>{isSeries ? '05' : '04'}</span>{t('add.stepColour')}</h2>
               {swatchStatus === 'ready' && swatches.length > 0 ? (
                 <div className="ad-swatches" role="radiogroup" aria-label={t('add.colourLabel')}>
                   {swatches.map((swatch, index) => (

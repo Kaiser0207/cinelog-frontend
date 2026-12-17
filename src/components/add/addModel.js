@@ -33,20 +33,93 @@ export function cleanScore(value) {
   return Math.round(Math.min(10, Math.max(0, number)) * 10) / 10;
 }
 
-/** The film in the library with this catalogue id, if it was logged before. Series do not count. */
-export function findLogged(items, tmdbId) {
+const kindOf = (mediaType) => (mediaType === 'tv' ? 'tv' : 'movie');
+
+/** The title in the library with this catalogue id and kind (film or series), if it was logged before. */
+export function findLogged(items, tmdbId, mediaType = 'movie') {
   if (!tmdbId) return null;
-  return (items || []).find((item) => item.tmdb_id === Number(tmdbId) && item.media_type !== 'tv') || null;
+  const kind = kindOf(mediaType);
+  return (items || []).find((item) => item.tmdb_id === Number(tmdbId) && kindOf(item.media_type) === kind) || null;
+}
+
+// ── Series: which episodes ──
+
+/** Seasons worth offering, in order. The specials (season 0) come last. */
+export function seasonList(seasons) {
+  const list = (seasons || []).filter((season) => Number.isInteger(season?.season_number) && season.season_number >= 0);
+  return [...list].sort((a, b) => (a.season_number || Infinity) - (b.season_number || Infinity));
+}
+
+/** Episode numbers of one season already logged, from the library's `episodes`. */
+export function watchedEpisodes(episodes, season) {
+  const seen = new Set();
+  for (const run of episodes || []) {
+    if (run.season !== season) continue;
+    for (let number = run.from; number <= run.to; number += 1) seen.add(number);
+  }
+  return seen;
+}
+
+/** The furthest point reached: the highest season with anything logged, and its highest episode. */
+export function lastEpisode(episodes) {
+  let last = null;
+  for (const run of episodes || []) {
+    if (run.season === 0) continue;
+    if (!last || run.season > last.season || (run.season === last.season && run.to > last.episode)) {
+      last = { season: run.season, episode: run.to };
+    }
+  }
+  return last;
+}
+
+/**
+ * Where a new entry most likely starts: the episode after the furthest one, the first
+ * episode of the next season when that season is finished, or the very first episode.
+ * `episode` is null when there is nothing left to suggest.
+ */
+export function suggestStart(episodes, seasons) {
+  const list = seasonList(seasons).filter((season) => season.season_number > 0);
+  const last = lastEpisode(episodes);
+  if (!last) return { season: list[0]?.season_number ?? 1, episode: 1 };
+  const current = list.find((season) => season.season_number === last.season);
+  if (!current || !current.episode_count || last.episode < current.episode_count) {
+    return { season: last.season, episode: last.episode + 1 };
+  }
+  const next = list.find((season) => season.season_number > last.season);
+  return next ? { season: next.season_number, episode: 1 } : { season: last.season, episode: null };
+}
+
+/**
+ * Tapping episode chips: the first tap picks one episode, a second tap on another
+ * stretches the pick to a run between the two, and a tap after that starts over.
+ */
+export function tapEpisode(range, number) {
+  if (!range || range.from !== range.to || range.from === number) return { from: number, to: number };
+  return { from: Math.min(range.from, number), to: Math.max(range.from, number) };
+}
+
+/** A whole-number episode range from two typed fields, or null while it is not usable. */
+export function typedRange(from, to) {
+  const first = Number(from);
+  const last = to === '' || to === null || to === undefined ? first : Number(to);
+  if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first || last > 5000) return null;
+  return { from: first, to: last };
 }
 
 /**
  * The body for POST /api/log, or null while something required is missing.
- * A film logged before only gains a watch date: the server keeps its score and colour,
+ * A title logged before only gains the watch: the server keeps its score and colour,
  * so neither is sent. A colour equal to the automatic choice is sent as "no override".
+ * A series also says which season and which run of episodes ({ from, to }).
  */
-export function buildLog({ film, day, score, colour, autoColour, logged }) {
+export function buildLog({ film, day, score, colour, autoColour, logged, season, range }) {
   if (!film?.tmdb_id || !day) return null;
   const body = { tmdb_id: film.tmdb_id, watched_date: day };
+  if (film.media_type === 'tv') {
+    // A series entry is a day plus a run of episodes; without the run there is nothing to log.
+    if (!Number.isInteger(season) || !range) return null;
+    Object.assign(body, { media_type: 'tv', season, episode_from: range.from, episode_to: range.to });
+  }
   if (logged) return body;
   const overall = cleanScore(score);
   if (overall !== null) body.overall_score = overall;
@@ -59,7 +132,7 @@ export function diaryLink(day) {
   return `/diary?ym=${day.slice(0, 7)}&day=${day}`;
 }
 
-/** What the address asks to start with: a film by catalogue id, or a title to search. */
+/** What the address asks to start with: a film or series by catalogue id, or a title to search. */
 export function readPrefill(params) {
   const tmdb = Number(params.get('tmdb'));
   return {
@@ -72,7 +145,10 @@ export function readPrefill(params) {
 /** Which message a failed save deserves. */
 export function logErrorKey(error) {
   const detail = String(error?.detail || '');
-  if (error?.status === 409) return /deleted/i.test(detail) ? 'add.errorDeleted' : 'add.errorSeries';
+  if (error?.status === 409) {
+    if (/deleted/i.test(detail)) return 'add.errorDeleted';
+    return /stored as a film/i.test(detail) ? 'add.errorIsFilm' : 'add.errorSeries';
+  }
   if (error?.status === 401 || error?.status === 403) return 'add.errorSession';
   if (error?.status === 404) return 'add.errorNotFound';
   if (!error?.status) return 'add.errorOffline';
