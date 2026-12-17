@@ -1,6 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router';
-import { MotionConfig } from 'framer-motion';
 import { ToastProvider } from './components/Toast';
 import { AdminProvider } from './components/AdminAuth';
 import { LanguageProvider } from './i18n/index.jsx';
@@ -106,25 +105,23 @@ function Pages() {
 
 export default function App() {
   return (
-    <MotionConfig reducedMotion="user">
-      <LanguageProvider>
-        <AdminProvider>
-          <ToastProvider>
-            <LibraryProvider>
-              <BrowserRouter>
-                <FilmAudioProvider>
-                  <RouteMetadata />
-                  {/* Inside the router: it hides itself everywhere but the home page. */}
-                  <InstallPrompt />
-                  <Shell>
-                    <Pages />
-                  </Shell>
-                </FilmAudioProvider>
-              </BrowserRouter>
-            </LibraryProvider>
-          </ToastProvider>
-        </AdminProvider>
-      </LanguageProvider>
-    </MotionConfig>
+    <LanguageProvider>
+      <AdminProvider>
+        <ToastProvider>
+          <LibraryProvider>
+            <BrowserRouter>
+              <FilmAudioProvider>
+                <RouteMetadata />
+                {/* Inside the router: it hides itself everywhere but the home page. */}
+                <InstallPrompt />
+                <Shell>
+                  <Pages />
+                </Shell>
+              </FilmAudioProvider>
+            </BrowserRouter>
+          </LibraryProvider>
+        </ToastProvider>
+      </AdminProvider>
+    </LanguageProvider>
   );
 }

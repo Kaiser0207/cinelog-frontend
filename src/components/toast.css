@@ -1,0 +1,33 @@
+/* Short confirmations: paper capsules with an ink edge, readable over any of the page colours. */
+.cr-toasts {
+  position: fixed;
+  z-index: 9999;
+  top: calc(12px + var(--safe-top));
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: min(100% - 24px, 406px);
+  pointer-events: none;
+  transform: translateX(-50%);
+}
+.cr-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  padding: 11px 18px 11px 14px;
+  border: 2px solid var(--ink);
+  border-radius: 24px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 14px/1.45 var(--cjk);
+  text-align: start;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.cr-toast > i { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cobalt); }
+.cr-toast[data-type="success"] > i { background: var(--ink); }
+.cr-toast[data-type="error"] > i { border: 2.5px solid var(--ink); background: none; }
+.cr-toast > span { min-width: 0; overflow-wrap: anywhere; }
