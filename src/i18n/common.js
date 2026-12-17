@@ -30,6 +30,7 @@ export default {
 
     // Generic
     back: '返回',
+    personMore: '找 {name} 的其他作品',
     close: '關閉',
     retry: '再試一次',
     save: '儲存',
@@ -150,6 +151,7 @@ export default {
     exportFailed: 'Export failed. Please try again.',
 
     back: 'Back',
+    personMore: 'More in the library with {name}',
     close: 'Close',
     retry: 'Try again',
     save: 'Save',

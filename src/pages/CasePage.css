@@ -82,6 +82,9 @@
   opacity: .78;
 }
 .cs-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1em;
   margin-bottom: 8px;
   line-height: 1.7;
   opacity: .82;

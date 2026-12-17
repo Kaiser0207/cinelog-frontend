@@ -265,3 +265,13 @@ button.cr-pill, a.cr-pill { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .cr-state-loading { animation-duration: var(--dur-fade) !important; }
 }
+
+/* ── A person's name that leads to their other films ── */
+.cr-person {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  -webkit-tap-highlight-color: transparent;
+}
+.cr-person:active { opacity: .6; }

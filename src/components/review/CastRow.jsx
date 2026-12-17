@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLanguage } from '../../i18n/index.jsx';
 import { tmdb } from '../../lib/img.js';
+import PersonLink from '../shared/PersonLink.jsx';
 
 function Face({ person }) {
   const [failed, setFailed] = useState(false);
@@ -12,7 +13,8 @@ function Face({ person }) {
   return <img className="rv-face" src={src} alt="" width="185" height="247" loading="lazy" decoding="async" onError={() => setFailed(true)} />;
 }
 
-// The cast, with photographs, in a row that scrolls sideways.
+// The cast, with photographs, in a row that scrolls sideways. Each one leads to the
+// other films in the library with that person in them.
 export default function CastRow({ cast }) {
   const { t } = useLanguage();
   const people = (cast || []).filter((person) => person?.name);
@@ -23,9 +25,11 @@ export default function CastRow({ cast }) {
       <ul className="rv-row" tabIndex={0} aria-label={t('review.cast')}>
         {people.map((person, index) => (
           <li key={`${person.id ?? person.name}-${index}`}>
-            <Face person={person} />
-            <b>{person.name}</b>
-            {person.character ? <span>{person.character}</span> : null}
+            <PersonLink name={person.name} className="cr-press">
+              <Face person={person} />
+              <b>{person.name}</b>
+              {person.character ? <span>{person.character}</span> : null}
+            </PersonLink>
           </li>
         ))}
       </ul>

@@ -17,6 +17,7 @@ import DvdCase from '../components/case/DvdCase.jsx';
 import { afterTap, casePose, caseSearch, dottedDate, noteExcerpt, parseCaseState, scoreRows } from '../components/case/caseModel.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
 import Pill, { Cta } from '../components/shared/Pill.jsx';
+import { PersonLinks } from '../components/shared/PersonLink.jsx';
 import Seg from '../components/shared/Seg.jsx';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
 import SiteFooter from '../components/shell/SiteFooter.jsx';
@@ -200,10 +201,12 @@ function CaseView({ item }) {
       : state === 'open' ? t('case.hintOpenPlain')
         : t('case.hintFront');
   // The year is already in the top row.
+  const directors = (item.directors || []).slice(0, 2);
   const facts = [
-    item.runtime ? t('case.runtime', { n: item.runtime }) : '',
-    item.directors?.length ? t('case.directedBy', { names: item.directors.slice(0, 2).join('、') }) : '',
-    watches > 1 || reached ? t('case.lastWatched', { date: dottedDate(lastWatched) }) : '',
+    item.runtime ? <span key="runtime">{t('case.runtime', { n: item.runtime })}</span> : null,
+    // The names are links: the other films by the same director.
+    directors.length ? <span key="by">{t('case.directedByLabel')} <PersonLinks names={directors} /></span> : null,
+    watches > 1 || reached ? <span key="last">{t('case.lastWatched', { date: dottedDate(lastWatched) })}</span> : null,
   ].filter(Boolean);
   const musicAction = !audio.playing ? t('case.musicPlay') : audio.muted ? t('case.musicUnmute') : t('case.musicMute');
   const showBars = state === 'open' && rows.length > 0;
@@ -258,7 +261,7 @@ function CaseView({ item }) {
             </p>
             <FilmTitle item={item} as="h1" fit max={3} className="cs-title" />
             {other ? <p className="cs-other">{other}</p> : null}
-            {facts.length ? <p className="cs-facts cr-mono">{facts.join(GAP)}</p> : null}
+            {facts.length ? <p className="cs-facts cr-mono">{facts}</p> : null}
             <p className="cs-hint">{hint}</p>
           </>
         )}

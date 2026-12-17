@@ -29,6 +29,7 @@ import {
 import { useReviewDetail } from '../components/review/useReviewDetail.js';
 import { useStages } from '../components/review/useStages.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
+import { PersonLinks } from '../components/shared/PersonLink.jsx';
 import Pill, { Cta } from '../components/shared/Pill.jsx';
 import { LoadError, Loading } from '../components/shared/StateViews.jsx';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
@@ -227,8 +228,8 @@ function ReviewView({ id }) {
         )}
         {textDone && ready && (people.directors.length || people.writers.length) ? (
           <dl className="rv-by cr-mono">
-            {people.directors.length ? <div><dt>{t('review.directedBy')}</dt><dd>{people.directors.join('、')}</dd></div> : null}
-            {people.writers.length ? <div><dt>{t('review.writtenBy')}</dt><dd>{people.writers.join('、')}</dd></div> : null}
+            {people.directors.length ? <div><dt>{t('review.directedBy')}</dt><dd><PersonLinks names={people.directors} /></dd></div> : null}
+            {people.writers.length ? <div><dt>{t('review.writtenBy')}</dt><dd><PersonLinks names={people.writers} /></dd></div> : null}
           </dl>
         ) : null}
         {textDone && ready && isAdmin ? (
