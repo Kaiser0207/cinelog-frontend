@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/index.jsx';
 import { lastEpisode } from '../../lib/episodes.js';
-import { tmdb } from '../../lib/img.js';
+import { stillUrl, tmdb } from '../../lib/img.js';
 import { prefersReducedMotion } from '../../lib/motion.js';
 import { formatScore } from '../../lib/score.js';
 import { catalogNo } from '../../lib/titles.js';
@@ -119,7 +119,7 @@ export default function DvdCase({ item, pose, overview, note, spinning = false, 
   const lastWatched = watches ? dottedDate(item.watch_dates[watches - 1]) : '';
   const reached = lastEpisode(item.episodes);
   const poster = tmdb(item.poster_path, 342);
-  const still = tmdb(item.backdrop_path, 780) || tmdb(item.poster_path, 500);
+  const still = stillUrl(item, 780) || tmdb(item.poster_path, 500);
   const facts = [
     item.runtime ? t('case.runtime', { n: item.runtime }) : '',
     item.directors?.[0] || '',

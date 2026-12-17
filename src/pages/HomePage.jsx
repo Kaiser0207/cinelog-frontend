@@ -5,7 +5,7 @@ import { useLanguage } from '../i18n/index.jsx';
 import { avoidClash } from '../lib/colors.js';
 import { formatDay } from '../lib/dates.js';
 import { genreNames } from '../lib/genres.js';
-import { tmdb } from '../lib/img.js';
+import { stillUrl, tmdb } from '../lib/img.js';
 import { formatScore } from '../lib/score.js';
 import { catalogNo, displayTitle } from '../lib/titles.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
@@ -39,7 +39,7 @@ const ENTRANCE_MS = 520;
 // One of the last three films watched: a block in the film's own colour.
 function RecentFilm({ item, vars, index, rise }) {
   const { t, lang } = useLanguage();
-  const still = tmdb(item.backdrop_path, 780) || tmdb(item.poster_path, 780);
+  const still = stillUrl(item, 780) || tmdb(item.poster_path, 780);
   const score = formatScore(item.total_score);
   // The days of a series are not viewings: following it for a week is seeing it once.
   const watches = item.media_type === 'tv' ? 0 : item.watch_dates.length;
