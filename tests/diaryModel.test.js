@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { allWatches, countedRows, dayKey, dotted, groupByMonth, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, watchesByDay } from '../src/components/diary/diaryModel.js';
+import { allWatches, countedRows, dayKey, dotted, groupByMonth, lastPastDay, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, stopYears, watchesByDay, yearMonths } from '../src/components/diary/diaryModel.js';
 
 const film = (id, ...watch_dates) => ({ id, watch_dates });
 const brief = (rows) => rows.map((row) => [row.date, row.item.id, row.nth]);
@@ -40,20 +40,48 @@ test('groupByMonth keeps months and watches newest first', () => {
   assert.deepEqual(groupByMonth([]), []);
 });
 
-test('the arrows stop at months with a record, and at this month', () => {
-  const watches = allWatches([film(1, '2026-10-08', '2025-07-01'), film(2, '2026-08-24')]);
+test('the arrows stop at every month from the first record to this month, empty ones too', () => {
+  const watches = allWatches([film(1, '2026-10-08', '2026-07-01'), film(2, '2026-08-24')]);
   const stops = monthStops(watches, '2026-12-17');
-  assert.deepEqual(stops, ['2025-07', '2026-08', '2026-10', '2026-12']);
-  assert.equal(stepMonth(stops, '2026-10', -1), '2026-08');
-  assert.equal(stepMonth(stops, '2026-10', 1), '2026-12');
-  assert.equal(stepMonth(stops, '2025-07', -1), '');
+  assert.deepEqual(stops, ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12']);
+  assert.equal(stepMonth(stops, '2026-10', -1), '2026-09');
+  assert.equal(stepMonth(stops, '2026-10', 1), '2026-11');
+  assert.equal(stepMonth(stops, '2026-07', -1), '');
   assert.equal(stepMonth(stops, '2026-12', 1), '');
-  // From a month that is not a stop, the nearest one either way.
-  assert.equal(stepMonth(stops, '2026-09', -1), '2026-08');
-  assert.equal(stepMonth(stops, '2026-09', 1), '2026-10');
+  // From a month outside the run, the nearest one either way.
   assert.equal(stepMonth(stops, '2030-01', -1), '2026-12');
+  assert.equal(stepMonth(stops, '2020-01', 1), '2026-07');
+  // Across a year end.
+  assert.deepEqual(monthStops(allWatches([film(1, '2025-11-30')]), '2026-02-01'), ['2025-11', '2025-12', '2026-01', '2026-02']);
   assert.deepEqual(monthStops([], '2026-12-17'), ['2026-12']);
-  assert.deepEqual(monthStops(watches, ''), ['2025-07', '2026-08', '2026-10']);
+  // No date for today: only the months that have a record.
+  assert.deepEqual(monthStops(watches, ''), ['2026-07', '2026-08', '2026-10']);
+  // A record dated after this month still has its month.
+  assert.deepEqual(monthStops(allWatches([film(1, '2027-02-01')]), '2026-12-17'), ['2026-12', '2027-02']);
+});
+
+test('the month picker: twelve months of a year, with their counts and whether they can be reached', () => {
+  const watches = allWatches([film(1, '2026-10-08', '2026-10-09', '2025-11-30'), film(2, '2026-08-24')]);
+  const stops = monthStops(watches, '2026-12-17');
+  assert.deepEqual(stopYears(stops), [2025, 2026]);
+  assert.deepEqual(stopYears([]), []);
+  const y2026 = yearMonths(2026, stops, watches);
+  assert.equal(y2026.length, 12);
+  assert.deepEqual(y2026[9], { ym: '2026-10', month: 10, count: 2, open: true });
+  assert.deepEqual(y2026[0], { ym: '2026-01', month: 1, count: 0, open: true });
+  assert.ok(y2026.every((cell) => cell.open), 'every month up to this one');
+  const y2025 = yearMonths(2025, stops, watches);
+  assert.deepEqual(y2025.filter((cell) => cell.open).map((cell) => cell.month), [11, 12], 'nothing before the first record');
+  assert.equal(y2025[10].count, 1);
+  assert.ok(yearMonths(2027, stops, watches).every((cell) => !cell.open), 'nothing after this month');
+});
+
+test('the last day of a month that is not in the future', () => {
+  assert.equal(lastPastDay('2026-11', '2026-12-17', 30), 30);
+  assert.equal(lastPastDay('2026-12', '2026-12-17', 31), 17);
+  assert.equal(lastPastDay('2027-01', '2026-12-17', 31), 0);
+  assert.equal(lastPastDay('2026-12', '', 31), 0);
+  assert.equal(lastPastDay('bad', '2026-12-17', 31), 0);
 });
 
 test('monthGrid starts the week on Monday', () => {
@@ -82,6 +110,12 @@ test('pickDay reads a whole date or a day number, and falls back to the latest d
   assert.equal(pickDay('abc', '2026-07', days), 31);
   assert.equal(pickDay(null, '2026-07', days), 31);
   assert.equal(pickDay('5', '2026-07', new Map()), 0);
+  // The owner may open a day with nothing on it, but not one past the limit.
+  assert.equal(pickDay('12', '2026-07', days, 31), 12);
+  assert.equal(pickDay('2026-07-12', '2026-07', days, 31), 12);
+  assert.equal(pickDay('5', '2026-07', new Map(), 17), 5);
+  assert.equal(pickDay('20', '2026-07', new Map(), 17), 0);
+  assert.equal(pickDay(null, '2026-07', new Map(), 17), 0);
 });
 
 test('monthParts gives the pieces a month label is built from', () => {

@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router';
 import { apiGet, apiSend } from '../api/client.js';
 import { useLibrary } from '../api/library.jsx';
 import {
-  buildLog, cleanScore, diaryLink, findLogged, lastEpisode, logErrorKey, readPrefill, resolveDay, seasonList, suggestStart,
+  buildLog, cleanScore, diaryLink, findLogged, lastEpisode, logErrorKey, readPrefill, resolveDay, seasonList, startDay, suggestStart,
   watchedEpisodes,
 } from '../components/add/addModel.js';
 import EpisodePicker from '../components/add/EpisodePicker.jsx';
@@ -123,8 +123,9 @@ function LogForm() {
     return logged ? fromLibrary(logged, lang) : null;
   });
   const [fetching, setFetching] = useState(() => Boolean(prefill.tmdbId && !findLogged(items, prefill.tmdbId, prefillKind)));
-  const [dayMode, setDayMode] = useState('today');
-  const [customDay, setCustomDay] = useState('');
+  // The diary can send a day along: "log something on this day".
+  const [dayMode, setDayMode] = useState(() => startDay(prefill.day, today).mode);
+  const [customDay, setCustomDay] = useState(() => startDay(prefill.day, today).picked);
   const [score, setScore] = useState(null);
   const [colour, setColour] = useState(null);
   // null and undefined mean "go with the suggestion"; a tap replaces it.

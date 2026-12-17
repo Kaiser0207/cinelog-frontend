@@ -22,6 +22,17 @@ export function isLoggableDay(date, today) {
   return shiftDay(date, 0) !== '' && date <= today;
 }
 
+/**
+ * How the day choice starts when the address names a day (the diary's "log on this
+ * day"): today and yesterday light their own buttons, any other past day opens the date
+ * field on it, and anything else is ignored.
+ */
+export function startDay(wanted, today) {
+  if (!wanted || !isLoggableDay(wanted, today) || wanted === today) return { mode: 'today', picked: '' };
+  if (wanted === shiftDay(today, -1)) return { mode: 'yesterday', picked: '' };
+  return { mode: 'pick', picked: wanted };
+}
+
 /** The day the three-way choice stands for; '' while "pick a date" has no valid date yet. */
 export function resolveDay(mode, picked, today) {
   if (mode === 'today') return today;
@@ -140,6 +151,7 @@ export function readPrefill(params) {
     tmdbId: Number.isInteger(tmdb) && tmdb > 0 ? tmdb : null,
     series: params.get('type') === 'tv',
     query: (params.get('q') || '').trim().slice(0, 100),
+    day: DAY.test(params.get('date') || '') ? params.get('date') : '',
   };
 }
 

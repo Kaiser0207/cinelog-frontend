@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildLog, chipCount, cleanScore, diaryLink, findLogged, isLoggableDay, lastEpisode, logErrorKey, readPrefill, resolveDay, seasonList,
-  shiftDay, suggestStart, tapEpisode, typedRange, watchedEpisodes,
+  shiftDay, startDay, suggestStart, tapEpisode, typedRange, watchedEpisodes,
 } from '../src/components/add/addModel.js';
 
 test('yesterday crosses months and years', () => {
@@ -75,10 +75,22 @@ test('after saving, the diary opens on that day', () => {
 });
 
 test('the address can name a film or a title', () => {
-  assert.deepEqual(readPrefill(new URLSearchParams('tmdb=129&type=movie&q=Spirited')), { tmdbId: 129, series: false, query: 'Spirited' });
-  assert.deepEqual(readPrefill(new URLSearchParams('tmdb=94605&type=tv')), { tmdbId: 94605, series: true, query: '' });
-  assert.deepEqual(readPrefill(new URLSearchParams('tmdb=abc')), { tmdbId: null, series: false, query: '' });
-  assert.deepEqual(readPrefill(new URLSearchParams('')), { tmdbId: null, series: false, query: '' });
+  assert.deepEqual(readPrefill(new URLSearchParams('tmdb=129&type=movie&q=Spirited')), { tmdbId: 129, series: false, query: 'Spirited', day: '' });
+  assert.deepEqual(readPrefill(new URLSearchParams('tmdb=94605&type=tv')), { tmdbId: 94605, series: true, query: '', day: '' });
+  assert.deepEqual(readPrefill(new URLSearchParams('tmdb=abc')), { tmdbId: null, series: false, query: '', day: '' });
+  assert.deepEqual(readPrefill(new URLSearchParams('')), { tmdbId: null, series: false, query: '', day: '' });
+  assert.deepEqual(readPrefill(new URLSearchParams('date=2026-11-03')), { tmdbId: null, series: false, query: '', day: '2026-11-03' });
+  assert.equal(readPrefill(new URLSearchParams('date=3 Nov')).day, '');
+});
+
+test('a day in the address sets the day choice', () => {
+  const today = '2026-12-17';
+  assert.deepEqual(startDay('2026-11-03', today), { mode: 'pick', picked: '2026-11-03' });
+  assert.deepEqual(startDay('2026-12-16', today), { mode: 'yesterday', picked: '' });
+  assert.deepEqual(startDay('2026-12-17', today), { mode: 'today', picked: '' });
+  assert.deepEqual(startDay('2026-12-18', today), { mode: 'today', picked: '' }, 'a day still to come');
+  assert.deepEqual(startDay('2026-02-31', today), { mode: 'today', picked: '' }, 'not a real day');
+  assert.deepEqual(startDay('', today), { mode: 'today', picked: '' });
 });
 
 test('each kind of failure gets its own message', () => {

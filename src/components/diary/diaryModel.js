@@ -78,15 +78,70 @@ export function groupByMonth(watches) {
 }
 
 /**
- * The months the arrows stop at, oldest first: every month that has a record, plus
- * this month, so the calendar can always come back to today even when it is empty.
+ * The months the arrows stop at, oldest first: every month from the first record to
+ * this month, the empty ones too, so a calendar month is never skipped. A record dated
+ * after this month (there should be none) still gets its month.
  */
 export function monthStops(watches, today) {
-  const stops = new Set();
-  for (const watch of watches || []) stops.add(watch.date.slice(0, 7));
+  const seen = new Set();
+  for (const watch of watches || []) seen.add(watch.date.slice(0, 7));
   const thisMonth = parseYm((today || '').slice(0, 7));
-  if (thisMonth) stops.add(thisMonth);
-  return [...stops].sort();
+  if (thisMonth) seen.add(thisMonth);
+  const marks = [...seen].sort();
+  if (!marks.length) return [];
+  const last = thisMonth && thisMonth > marks[0] ? thisMonth : marks[0];
+  const stops = [];
+  let [year, month] = marks[0].split('-').map(Number);
+  for (;;) {
+    const ym = `${year}-${String(month).padStart(2, '0')}`;
+    if (ym > last) break;
+    stops.push(ym);
+    month += 1;
+    if (month > 12) {
+      month = 1;
+      year += 1;
+    }
+  }
+  return [...new Set([...stops, ...marks])].sort();
+}
+
+/**
+ * The last day of `ym` that is not in the future: the whole month for a past month,
+ * today's date for this month, 0 for a month still to come. `length` is the number of
+ * days in the month.
+ */
+export function lastPastDay(ym, today, length) {
+  const thisMonth = (today || '').slice(0, 7);
+  if (!parseYm(ym) || !DAY.test(today || '') || ym > thisMonth) return 0;
+  return ym < thisMonth ? length : Math.min(length, Number(today.slice(8, 10)));
+}
+
+/**
+ * One year of the month picker: twelve cells, each with its month, how many watches it
+ * holds, and whether the arrows can reach it (`stops` is what monthStops() returned).
+ *
+ *   yearMonths(2026, stops, counted)  // [{ ym: '2026-01', month: 1, count: 0, open: true }, …]
+ */
+export function yearMonths(year, stops, counted) {
+  const reach = new Set(stops || []);
+  const counts = new Map();
+  for (const watch of counted || []) {
+    const ym = watch.date.slice(0, 7);
+    counts.set(ym, (counts.get(ym) || 0) + 1);
+  }
+  return Array.from({ length: 12 }, (_, index) => {
+    const ym = `${year}-${String(index + 1).padStart(2, '0')}`;
+    return { ym, month: index + 1, count: counts.get(ym) || 0, open: reach.has(ym) };
+  });
+}
+
+// The years the stops span, oldest first.
+export function stopYears(stops) {
+  const list = stops || [];
+  if (!list.length) return [];
+  const first = Number(list[0].slice(0, 4));
+  const last = Number(list[list.length - 1].slice(0, 4));
+  return Array.from({ length: last - first + 1 }, (_, index) => first + index);
 }
 
 // The nearest stop before (-1) or after (+1) `ym`; '' when there is none that way.
@@ -128,8 +183,10 @@ export function watchesByDay(watches, ym) {
  * Which day of the month is open. `param` is what the address says: a whole date
  * ('2026-07-12') or just the day ('12'). A day outside the month, or one with no
  * record, gives way to the month's latest day that has one; 0 when the month is empty.
+ * `freeUpTo` lets a day without a record be opened too, up to that day of the month:
+ * the owner opens an empty day to log something on it.
  */
-export function pickDay(param, ym, days) {
+export function pickDay(param, ym, days, freeUpTo = 0) {
   let wanted = 0;
   const text = String(param ?? '');
   if (DAY.test(text)) {
@@ -137,7 +194,7 @@ export function pickDay(param, ym, days) {
   } else if (/^\d{1,2}$/.test(text)) {
     wanted = Number(text);
   }
-  if (wanted && days?.has(wanted)) return wanted;
+  if (wanted && (days?.has(wanted) || wanted <= freeUpTo)) return wanted;
   let latest = 0;
   for (const day of days?.keys() || []) {
     if (day > latest) latest = day;

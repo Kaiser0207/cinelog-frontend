@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useLibrary } from '../api/library.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
@@ -9,7 +9,7 @@ import { episodesOfSeason, formatEpisodes } from '../lib/episodes.js';
 import { displayTitle } from '../lib/titles.js';
 import { warmCase } from '../components/case/warmCase.js';
 import DiaryEntry from '../components/diary/DiaryEntry.jsx';
-import { allWatches, countedRows, dayKey, groupByMonth, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, watchesByDay } from '../components/diary/diaryModel.js';
+import { allWatches, countedRows, dayKey, groupByMonth, lastPastDay, monthGrid, monthParts, monthStops, parseView, parseYm, pickDay, stepMonth, stopYears, watchesByDay, yearMonths } from '../components/diary/diaryModel.js';
 import Poster from '../components/shared/Poster.jsx';
 import Seg from '../components/shared/Seg.jsx';
 import { Empty } from '../components/shared/StateViews.jsx';
@@ -30,7 +30,9 @@ function Arrow({ back = false }) {
 }
 
 // The month on a Monday-first grid, with the open day's films on a sheet in the colour
-// of the first of them.
+// of the first of them. The owner can also open a day with nothing on it, to log
+// something on that day. A tap on the month itself zooms out to the year: twelve
+// months to jump to, and the arrows then step a year at a time.
 function Calendar({ watches, counted, ym, dayParam, today, onMonth, onDay }) {
   const { t, lang } = useLanguage();
   const { isAdmin } = useAdmin();
@@ -38,20 +40,35 @@ function Calendar({ watches, counted, ym, dayParam, today, onMonth, onDay }) {
   const { lead, days } = monthGrid(ym);
   const byDay = useMemo(() => watchesByDay(watches, ym), [watches, ym]);
   const stops = useMemo(() => monthStops(watches, today), [watches, today]);
-  const open = pickDay(dayParam, ym, byDay);
-  const openWatches = open ? byDay.get(open) : [];
+  const freeUpTo = isAdmin ? lastPastDay(ym, today, days) : 0;
+  const open = pickDay(dayParam, ym, byDay, freeUpTo);
+  const openWatches = (open && byDay.get(open)) || [];
+  const openDate = open ? formatDay(dayKey(ym, open), lang) : '';
   // A season of a series is one watch, in the month of its last day, as in the statistics.
   const total = useMemo(() => counted.filter((watch) => watch.date.slice(0, 7) === ym).length, [counted, ym]);
   const before = stepMonth(stops, ym, -1);
   const after = stepMonth(stops, ym, 1);
+  // null: the month is showing. A year: the picker is open on that year.
+  const [pickYear, setPickYear] = useState(null);
+  const years = useMemo(() => stopYears(stops), [stops]);
+  const picker = useMemo(() => (pickYear == null ? [] : yearMonths(pickYear, stops, counted)), [pickYear, stops, counted]);
+  const yearBefore = pickYear != null && years.includes(pickYear - 1) ? pickYear - 1 : null;
+  const yearAfter = pickYear != null && years.includes(pickYear + 1) ? pickYear + 1 : null;
   const count = (n) => (n === 1 ? t('diary.countOne') : t('diary.countMany', { n }));
   const stepLabel = (target, key, none) => (target ? t(key, monthParts(target)) : t(none));
 
   const cells = Array.from({ length: days }, (_, index) => {
     const day = index + 1;
     const list = byDay.get(day);
-    if (!list) return <div key={day} className="dy-d"><span className="dy-num">{day}</span></div>;
     const date = formatDay(dayKey(ym, day), lang);
+    if (!list && day <= freeUpTo) {
+      return (
+        <button key={day} type="button" className="dy-d dy-free cr-press" aria-pressed={day === open} aria-label={t('diary.dayFree', { date })} onClick={() => onDay(day)}>
+          <span className="dy-num" aria-hidden="true">{day}</span>
+        </button>
+      );
+    }
+    if (!list) return <div key={day} className="dy-d"><span className="dy-num">{day}</span></div>;
     const first = list[0].item;
     return (
       <button
@@ -70,15 +87,60 @@ function Calendar({ watches, counted, ym, dayParam, today, onMonth, onDay }) {
     );
   });
 
+  if (pickYear != null) {
+    const yearTotal = picker.reduce((sum, cell) => sum + cell.count, 0);
+    return (
+      <>
+        <div className="dy-mnav">
+          <button type="button" className="dy-round" disabled={yearBefore == null} aria-label={yearBefore == null ? t('diary.noPrevYear') : t('diary.toYear', { year: yearBefore })} onClick={() => setPickYear(yearBefore)}>
+            <Arrow back />
+          </button>
+          <h2>
+            <button type="button" className="dy-mbtn" aria-expanded="true" aria-label={t('diary.pickClose', { year: pickYear })} onClick={() => setPickYear(null)}>
+              <b aria-hidden="true">{pickYear}</b>
+              <small className="cr-mono" aria-hidden="true">{count(yearTotal)}</small>
+            </button>
+          </h2>
+          <button type="button" className="dy-round" disabled={yearAfter == null} aria-label={yearAfter == null ? t('diary.noNextYear') : t('diary.toYear', { year: yearAfter })} onClick={() => setPickYear(yearAfter)}>
+            <Arrow />
+          </button>
+        </div>
+        <div className="dy-pick" role="group" aria-label={t('diary.pickLabel', { year: pickYear })}>
+          {picker.map((cell) => (
+            <button
+              key={cell.ym}
+              type="button"
+              className="cr-press"
+              disabled={!cell.open}
+              aria-current={cell.ym === ym ? 'true' : undefined}
+              data-has={cell.count ? '' : undefined}
+              aria-label={`${t('diary.monthName', monthParts(cell.ym))}${GAP}${count(cell.count)}`}
+              onClick={() => {
+                setPickYear(null);
+                if (cell.ym !== ym) onMonth(cell.ym);
+              }}
+            >
+              <b aria-hidden="true">{String(cell.month).padStart(2, '0')}</b>
+              <small className="cr-mono" aria-hidden="true">{cell.count ? count(cell.count) : '—'}</small>
+            </button>
+          ))}
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <div className="dy-mnav">
         <button type="button" className="dy-round" disabled={!before} aria-label={stepLabel(before, 'diary.prevMonth', 'diary.noPrevMonth')} onClick={() => onMonth(before)}>
           <Arrow back />
         </button>
-        <h2 aria-label={`${t('diary.monthName', { year, month, monthName })}${GAP}${count(total)}`}>
-          <b aria-hidden="true">{String(month).padStart(2, '0')}</b>
-          <small className="cr-mono" aria-hidden="true">{year}{GAP}{count(total)}</small>
+        <h2>
+          <button type="button" className="dy-mbtn" aria-expanded="false" aria-label={`${t('diary.monthName', { year, month, monthName })}${GAP}${count(total)}${GAP}${t('diary.pickOpen')}`} onClick={() => setPickYear(year)}>
+            <b aria-hidden="true">{String(month).padStart(2, '0')}</b>
+            <small className="cr-mono" aria-hidden="true">{year}{GAP}{count(total)}</small>
+            <svg className="dy-caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6" /></svg>
+          </button>
         </h2>
         <button type="button" className="dy-round" disabled={!after} aria-label={stepLabel(after, 'diary.nextMonth', 'diary.noNextMonth')} onClick={() => onMonth(after)}>
           <Arrow />
@@ -95,16 +157,20 @@ function Calendar({ watches, counted, ym, dayParam, today, onMonth, onDay }) {
         {open ? (
           <>
             <p className="cr-mono">
-              {openWatches.length === 1
-                ? t('diary.dayHeadOne', { date: formatDay(dayKey(ym, open), lang) })
-                : t('diary.dayHeadMany', { date: formatDay(dayKey(ym, open), lang), n: openWatches.length })}
+              {openWatches.length === 0 ? t('diary.dayHeadNone', { date: openDate })
+                : openWatches.length === 1 ? t('diary.dayHeadOne', { date: openDate })
+                  : t('diary.dayHeadMany', { date: openDate, n: openWatches.length })}
             </p>
             {openWatches.map((watch) => <DiaryEntry key={watch.key} watch={watch} />)}
           </>
         ) : (
           <p className="cr-mono">{t('diary.monthEmpty')}</p>
         )}
-        {isAdmin ? <Link className="dy-add" to="/add" onClick={ignoreRepeat}>{t('diary.add')}</Link> : null}
+        {isAdmin ? (
+          <Link className="dy-add" to={open ? `/add?date=${dayKey(ym, open)}` : '/add'} onClick={ignoreRepeat}>
+            {open ? t('diary.addOn', { date: openDate }) : t('diary.add')}
+          </Link>
+        ) : null}
       </section>
     </>
   );

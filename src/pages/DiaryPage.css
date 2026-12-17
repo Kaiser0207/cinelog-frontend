@@ -34,11 +34,32 @@
   gap: 10px;
   margin-bottom: 8px;
 }
-.dy-mnav h2 {
+.dy-mnav h2 { min-width: 0; }
+/* The month is a button: it zooms out to the year, and the year zooms back in. */
+.dy-mbtn {
   display: flex;
   align-items: baseline;
   gap: 8px;
   min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dy-mbtn:active { opacity: .7; }
+.dy-caret {
+  align-self: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .7;
 }
 .dy-mnav h2 b {
   color: var(--pink);
@@ -76,6 +97,43 @@
   cursor: default;
   transform: none;
 }
+
+/* ── The year: twelve months to jump to ── */
+.dy-pick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+  padding-bottom: calc(24px + var(--tabbar-space));
+}
+.dy-pick > button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  min-height: 92px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: #f6f5f112;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dy-pick b {
+  font: 900 44px/.9 var(--disp);
+  opacity: .45;
+}
+.dy-pick small { letter-spacing: .1em; opacity: .5; }
+.dy-pick > [data-has] b, .dy-pick > [data-has] small { opacity: 1; }
+.dy-pick > [data-has] b { color: var(--pink); }
+.dy-pick > [aria-current="true"] { background: var(--pink); color: var(--ink); }
+.dy-pick > [aria-current="true"] b { color: inherit; opacity: 1; }
+.dy-pick > [aria-current="true"] small { opacity: .8; }
+.dy-pick > :disabled { background: none; cursor: default; }
+.dy-pick > :disabled b { opacity: .16; }
+.dy-pick > :disabled small { visibility: hidden; }
+.dy-pick > button:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
 
 /* ── The grid ── */
 .dy-wk, .dy-cal {
@@ -131,11 +189,20 @@
   font: 600 9px/1.3 var(--mono);
   font-style: normal;
 }
-.dy-has[aria-pressed="true"] {
+/* A day with nothing on it that the owner can open, to log something on that day. */
+.dy-free {
+  padding: 0;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.dy-has[aria-pressed="true"], .dy-free[aria-pressed="true"] {
   outline: 3px solid var(--pink);
   outline-offset: -1px;
 }
-.dy-has:focus-visible {
+.dy-has:focus-visible, .dy-free:focus-visible {
   outline: 2px solid var(--paper);
   outline-offset: 1px;
 }
