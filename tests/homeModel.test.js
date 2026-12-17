@@ -72,7 +72,7 @@ test('evenRows cuts into the fewest rows, as even as possible, keeping the order
   assert.deepEqual(sizes(3, 0), [1, 1, 1]);
 });
 
-test('a series is in the month once per season, on the last day of it', () => {
+test('a series is in the month of the last day of each season, once per season', () => {
   const series = {
     id: 44,
     media_type: 'tv',

@@ -36,13 +36,13 @@ export function episodesOn(item, date) {
 }
 
 /**
- * What was watched of one season in one month ('YYYY-MM'), with runs that touch or
- * overlap joined: episodes 1–4 one evening and 5–9 another are [{ season, from: 1, to: 9 }].
+ * Everything watched of one season, with runs that touch or overlap joined:
+ * episodes 1–4 one evening and 5–9 another are [{ season, from: 1, to: 9 }].
  */
-export function episodesInMonth(item, ym, season) {
-  if (!ym || !Array.isArray(item?.episodes)) return [];
+export function episodesOfSeason(item, season) {
+  if (!Array.isArray(item?.episodes)) return [];
   const runs = item.episodes
-    .filter((entry) => (entry?.date || '').slice(0, 7) === ym && entry.season === season)
+    .filter((entry) => entry?.season === season)
     .map(clean)
     .filter(Boolean)
     .sort((a, b) => a.from - b.from);

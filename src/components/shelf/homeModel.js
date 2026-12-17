@@ -29,7 +29,7 @@ export function recentFilms(items, count = 3) {
 
 // 'YYYY-MM' -> every watch in that month as { date, item, key }, oldest first. A film
 // watched on two days is there twice; two films on one day are both there. A series is
-// there once for each season watched that month, on the last day of it (lib/watches.js).
+// there once for each season whose last day falls in that month (lib/watches.js).
 export function watchesInMonth(items, ym) {
   const found = [];
   if (!ym) return found;

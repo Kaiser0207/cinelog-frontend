@@ -9,7 +9,7 @@ export function siteNumbers(items) {
   let watches = 0;
   let earliest = '';
   for (const item of items || []) {
-    // A series counts once per season per month, as it does in the statistics.
+    // A series counts once per season, as it does in the statistics.
     for (const { date } of countedWatches(item)) {
       watches += 1;
       if (!earliest || date < earliest) earliest = date;

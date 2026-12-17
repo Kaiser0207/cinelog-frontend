@@ -1,6 +1,6 @@
 // What counts as one watch. A film: every day it was watched. A series: once for each
-// season in each month, dated the last day that season was watched that month, so a
-// season followed over ten evenings is one watch and not ten. The server counts the
+// season, dated the last day that season was watched, so a season followed over ten
+// evenings, or from one month into the next, is one watch. The server counts the
 // same way for /api/stats (services/stats.py), which keeps the home page, the diary's
 // totals, the about page and the statistics in step.
 
@@ -11,7 +11,7 @@ const validDays = (item) => (item?.watch_dates || []).filter((date) => typeof da
 /**
  * The watches of one title as [{ date, season }], oldest first. `season` is undefined
  * for a film, a season number for a series, and null for series days that were kept
- * without episode numbers (those count together, once a month).
+ * without episode numbers (those count together, as one more season).
  */
 export function countedWatches(item) {
   const days = validDays(item);
@@ -26,9 +26,8 @@ export function countedWatches(item) {
   const last = new Map();
   for (const date of days) {
     for (const season of seasonsOn.get(date) || [null]) {
-      const key = `${date.slice(0, 7)}|${season}`;
-      const kept = last.get(key);
-      if (!kept || date > kept.date) last.set(key, { date, season });
+      const kept = last.get(season);
+      if (!kept || date > kept.date) last.set(season, { date, season });
     }
   }
   return [...last.values()].sort((a, b) => {

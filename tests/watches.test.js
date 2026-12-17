@@ -12,7 +12,7 @@ test('a film counts every day it was watched', () => {
   assert.deepEqual(countedWatches(null), []);
 });
 
-test('a season followed over several days of a month counts once, on its last day', () => {
+test('a season followed over several days counts once, on its last day', () => {
   const item = series(['2026-12-14', '2026-12-16'], [run('2026-12-14', 1, 1, 4), run('2026-12-16', 1, 5, 9)]);
   assert.deepEqual(countedWatches(item), [{ date: '2026-12-16', season: 1 }]);
 });
@@ -28,15 +28,14 @@ test('two seasons in one month count twice, even when they share a day', () => {
   assert.notEqual(watchKey(both, countedWatches(both)[0]), watchKey(both, countedWatches(both)[1]));
 });
 
-test('one season across two months counts once in each', () => {
+test('one season from one month into the next still counts once', () => {
   const item = series(['2026-12-30', '2026-12-31', '2027-01-02'], [run('2026-12-30', 1), run('2026-12-31', 1, 2), run('2027-01-02', 1, 3)]);
-  assert.deepEqual(countedWatches(item), [{ date: '2026-12-31', season: 1 }, { date: '2027-01-02', season: 1 }]);
+  assert.deepEqual(countedWatches(item), [{ date: '2027-01-02', season: 1 }]);
 });
 
-test('series days without episode numbers count together, once a month', () => {
+test('series days without episode numbers count together, as one more season', () => {
   const item = series(['2026-11-02', '2026-11-09', '2026-11-20', '2026-12-01'], [run('2026-11-20', 1)]);
   assert.deepEqual(countedWatches(item), [
-    { date: '2026-11-09', season: null },
     { date: '2026-11-20', season: 1 },
     { date: '2026-12-01', season: null },
   ]);

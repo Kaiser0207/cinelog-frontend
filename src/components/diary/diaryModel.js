@@ -41,7 +41,7 @@ export function allWatches(items) {
 
 /**
  * The watches that are counted, as { date, item, season, key }, newest first: the same
- * rows as allWatches for films, but a series once for each season in each month
+ * rows as allWatches for films, but a series once for each season, on its last day
  * (lib/watches.js). The poster wall and the month totals use these; the calendar and
  * the timeline keep every day.
  */

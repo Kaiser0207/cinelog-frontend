@@ -5,7 +5,7 @@ import { useAdmin } from '../components/AdminAuth.jsx';
 import { useLanguage } from '../i18n/index.jsx';
 import { cssVars } from '../lib/colors.js';
 import { formatDay } from '../lib/dates.js';
-import { episodesInMonth, formatEpisodes } from '../lib/episodes.js';
+import { episodesOfSeason, formatEpisodes } from '../lib/episodes.js';
 import { displayTitle } from '../lib/titles.js';
 import { warmCase } from '../components/case/warmCase.js';
 import DiaryEntry from '../components/diary/DiaryEntry.jsx';
@@ -40,7 +40,7 @@ function Calendar({ watches, counted, ym, dayParam, today, onMonth, onDay }) {
   const stops = useMemo(() => monthStops(watches, today), [watches, today]);
   const open = pickDay(dayParam, ym, byDay);
   const openWatches = open ? byDay.get(open) : [];
-  // A series over several days of the month is one watch in the total, as in the statistics.
+  // A season of a series is one watch, in the month of its last day, as in the statistics.
   const total = useMemo(() => counted.filter((watch) => watch.date.slice(0, 7) === ym).length, [counted, ym]);
   const before = stepMonth(stops, ym, -1);
   const after = stepMonth(stops, ym, 1);
@@ -124,9 +124,9 @@ function Gallery({ watches }) {
           </h2>
           <div className="dy-gal-grid">
             {list.map(({ key, date, item, season }) => {
-              // A series is here once per season: what was watched of it that month,
-              // printed along the foot of its poster.
-              const episodes = formatEpisodes(episodesInMonth(item, ym, season), lang);
+              // A series is here once per season, in the month of its last day: what was
+              // watched of that season, printed along the foot of its poster.
+              const episodes = formatEpisodes(episodesOfSeason(item, season), lang);
               const title = [displayTitle(item, lang), episodes].filter(Boolean).join(GAP);
               return (
                 <Link

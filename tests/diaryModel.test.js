@@ -96,7 +96,7 @@ test('dayKey and dotted format dates by slicing', () => {
   assert.equal(dotted(''), '');
 });
 
-test('countedRows keeps every film day but a series once per season per month', () => {
+test('countedRows keeps every film day but a series once per season', () => {
   const series = {
     id: 44,
     media_type: 'tv',
@@ -109,9 +109,9 @@ test('countedRows keeps every film day but a series once per season per month', 
   };
   const rows = countedRows([series, film(1, '2026-12-15', '2026-12-16', '2026-12-16')]);
   assert.deepEqual(rows.map((row) => [row.date, row.item.id, row.season]), [
-    ['2026-12-16', 44, 1], ['2026-12-16', 1, undefined], ['2026-12-15', 1, undefined], ['2026-11-30', 44, 1],
+    ['2026-12-16', 44, 1], ['2026-12-16', 1, undefined], ['2026-12-15', 1, undefined],
   ]);
   assert.equal(allWatches([series]).length, 3, 'the calendar and the timeline still have every day');
-  assert.deepEqual(groupByMonth(rows).map((month) => [month.ym, month.watches.length]), [['2026-12', 3], ['2026-11', 1]]);
+  assert.deepEqual(groupByMonth(rows).map((month) => [month.ym, month.watches.length]), [['2026-12', 3]]);
   assert.deepEqual(countedRows(null), []);
 });
