@@ -1,0 +1,284 @@
+/* Diary: ink ground. The calendar's open day sits on a sheet in that film's colour;
+   the gallery and the timeline stay on ink. */
+.dy {
+  --acc: var(--paper);
+  --accfg: var(--ink);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(16px + var(--safe-top)) 14px 0;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ── Heading and the view switch ── */
+.dy-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 10px;
+  margin-bottom: 14px;
+}
+.dy-head h1 {
+  font: 900 64px/.8 var(--disp);
+  text-transform: uppercase;
+}
+
+/* ── Month and arrows ── */
+.dy-mnav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.dy-mnav h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.dy-mnav h2 b {
+  color: var(--pink);
+  font: 900 68px/1 var(--disp);
+}
+.dy-mnav h2 small {
+  letter-spacing: .1em;
+  opacity: .7;
+  white-space: nowrap;
+}
+.dy-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dy-round svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dy-round:active { transform: scale(.92); }
+.dy-round:disabled {
+  opacity: .25;
+  cursor: default;
+  transform: none;
+}
+
+/* ── The grid ── */
+.dy-wk, .dy-cal {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+.dy-wk {
+  padding: 6px 0;
+  font-weight: 600;
+  text-align: center;
+  opacity: .6;
+}
+.dy-d {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f6f5f112;
+  color: inherit;
+}
+.dy-num {
+  position: absolute;
+  top: 3px;
+  left: 4px;
+  z-index: 2;
+  font: 600 9px/1.3 var(--mono);
+}
+.dy-has {
+  padding: 0;
+  cursor: pointer;
+}
+.dy-has .cr-poster { height: 100%; }
+.dy-has .cr-poster-none { padding: 16px 2px 2px; font-size: 8px; }
+.dy-has > .dy-num {
+  top: 0;
+  left: 0;
+  padding: 2px 4px;
+  border-radius: 0 0 4px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.dy-has > em {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 2px 4px;
+  border-radius: 4px 0 0;
+  background: var(--pink);
+  color: var(--ink);
+  font: 600 9px/1.3 var(--mono);
+  font-style: normal;
+}
+.dy-has[aria-pressed="true"] {
+  outline: 3px solid var(--pink);
+  outline-offset: -1px;
+}
+.dy-has:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: 1px;
+}
+
+/* ── The open day ── */
+.dy-day {
+  --acc: var(--ct);
+  --accfg: var(--c);
+  flex: 1;
+  margin: 18px -14px 0;
+  padding: 16px 14px calc(16px + var(--tabbar-space));
+  background: var(--c);
+  color: var(--ct);
+}
+.dy-day > .cr-mono { margin-bottom: 4px; }
+
+/* ── One watch (day sheet and timeline) ── */
+.dy-entry {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+  color: inherit;
+  text-decoration: none;
+}
+.dy-entry:focus-visible { outline-offset: -2px; }
+.dy-entry-poster {
+  overflow: hidden;
+  border-radius: 3px;
+}
+/* No poster: the title on the film's colour, with a hairline so it still reads as a
+   poster when the sheet behind it is the same colour. */
+.dy-entry-poster .cr-poster-none {
+  padding: 3px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
+  font-size: 8px;
+}
+.dy-entry-title {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+.dy-entry-title[data-cjk] { line-height: 1.15; }
+/* Which episodes of a series that day held. */
+.dy-entry-eps {
+  margin-top: 4px;
+  font: 700 12px/1.4 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.dy-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 5px;
+}
+.dy-tag {
+  padding: 2px 6px;
+  border-radius: var(--r-pill);
+  background: var(--tag-bg, var(--pink));
+  color: var(--tag-fg, var(--ink));
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dy-entry-score {
+  font: 900 34px/1 var(--disp);
+}
+.dy-day .dy-entry-score { color: var(--ca); }
+.dy-day .dy-tag {
+  --tag-bg: var(--ct);
+  --tag-fg: var(--c);
+}
+
+.dy-add {
+  display: block;
+  margin-top: 14px;
+  padding: 14px;
+  border: 1.5px dashed currentColor;
+  border-radius: var(--r-pill);
+  color: inherit;
+  font: 700 13px/1.5 var(--cjk);
+  text-align: center;
+  text-decoration: none;
+}
+.dy-add:active { transform: scale(.98); }
+
+/* ── Gallery ── */
+.dy-gal { padding-bottom: calc(24px + var(--tabbar-space)); }
+.dy-gal h2 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 16px 0 8px;
+  font: 900 40px/1 var(--disp);
+}
+.dy-gal h2 small { opacity: .7; }
+.dy-gal-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.dy-gal-poster {
+  position: relative;
+  display: block;
+  aspect-ratio: 2 / 3;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #f6f5f112;
+}
+.dy-gal-poster .cr-poster { height: 100%; }
+.dy-gal-poster .cr-poster-none { padding: 4px; font-size: 10px; }
+/* A series: which episodes, along the foot of the poster. */
+.dy-gal-poster > em {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: 3px 4px;
+  background: var(--ink);
+  color: var(--paper);
+  font: 600 9px/1.35 var(--cjk);
+  font-style: normal;
+  overflow-wrap: anywhere;
+}
+/* Leaves the title of a poster-less series clear of that strip. */
+.dy-gal-poster > .cr-poster-none:has(+ em) { padding-bottom: 30px; }
+.dy-gal-poster:focus-visible { outline: 2px solid var(--paper); outline-offset: 1px; }
+
+/* ── Timeline ── */
+.dy-list {
+  padding: 12px 0 calc(24px + var(--tabbar-space));
+  border-top: 2px solid currentColor;
+}
+.dy-empty { min-height: 50dvh; padding-right: 0; padding-left: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .dy-round:active, .dy-add:active { transform: none; }
+  /* The site-wide safety net shortens every transition to nothing but leaves it
+     switched on for every property; inside this page nothing transitions at all. */
+  .dy, .dy * { transition-property: none !important; }
+}
