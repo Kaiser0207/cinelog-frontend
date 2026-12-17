@@ -1,0 +1,332 @@
+/* The 3D DVD case. One box, four poses (front, back, zoom, open); only transform,
+   opacity and visibility ever change. Never put a filter or an opacity on .dc-case:
+   either one flattens preserve-3d and the back turns into a mirror image of the front. */
+.dc-stage {
+  --dc-w: 232px;
+  --dc-h: 326px;
+  --dc-d: 36px;
+  --dc-dur: .9s;
+  --dc-ease: cubic-bezier(.2, .8, .2, 1);
+  --dc-zoom: 1.72;
+  --dc-zoom-y: -118px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 392px;
+  perspective: 1300px;
+}
+/* The shadow the case stands on. */
+.dc-stage::after {
+  content: "";
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  width: 230px;
+  height: 26px;
+  background: radial-gradient(closest-side, #0007, #0000);
+  transform: translateX(-50%);
+  transition: opacity var(--dur-fade) linear;
+}
+.dc-stage[data-pose="zoom"]::after { opacity: 0; }
+
+.dc-case {
+  position: relative;
+  z-index: 1;
+  width: var(--dc-w);
+  height: var(--dc-h);
+  transform: rotateX(5deg) rotateY(30deg);
+  transform-style: preserve-3d;
+  transition: transform var(--dc-dur) var(--dc-ease);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dc-case[data-s="back"] { transform: rotateX(5deg) rotateY(156deg); }
+.dc-case[data-s="zoom"] {
+  z-index: 5;
+  transform: translateY(var(--dc-zoom-y)) scale(var(--dc-zoom)) rotateY(180deg);
+  cursor: zoom-out;
+}
+.dc-case[data-s="open"] { transform: translate(62px, 14px) rotateX(9deg) rotateY(10deg) scale(.86); }
+
+.dc-shell, .dc-door {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+}
+.dc-door {
+  transform: translateZ(calc(var(--dc-d) / 2));
+  transform-origin: left center;
+  transition: transform var(--dc-dur) var(--dc-ease);
+}
+.dc-case[data-s="open"] .dc-door { transform: translateZ(calc(var(--dc-d) / 2)) rotateY(-128deg); }
+
+.dc-f { position: absolute; }
+.dc-plastic {
+  border-radius: var(--r-case);
+  background: #17171b;
+}
+.dc-back {
+  inset: 0;
+  padding: 6px 10px 6px 5px;
+  transform: translateZ(calc(var(--dc-d) / -2)) rotateY(180deg);
+}
+.dc-side {
+  top: 0;
+  left: 0;
+  width: var(--dc-d);
+  height: 100%;
+  background: #17171b;
+  transform: translateZ(calc(var(--dc-d) / -2)) rotateY(-90deg);
+  transform-origin: left;
+}
+.dc-edge-right {
+  top: 0;
+  right: 0;
+  width: var(--dc-d);
+  height: 100%;
+  background: linear-gradient(90deg, #111, #2a2a30 45%, #050505 50%, #2a2a30 55%, #111);
+  transform: translateZ(calc(var(--dc-d) / -2)) rotateY(90deg);
+  transform-origin: right;
+}
+.dc-edge-top {
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--dc-d);
+  background: #1d1d22;
+  transform: translateZ(calc(var(--dc-d) / -2)) rotateX(90deg);
+  transform-origin: top;
+}
+.dc-edge-bottom {
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--dc-d);
+  background: #08080a;
+  transform: translateZ(calc(var(--dc-d) / -2)) rotateX(-90deg);
+  transform-origin: bottom;
+}
+
+/* ── Inside: the tray and the disc ── */
+.dc-tray {
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-case);
+  background: radial-gradient(circle at 50% 50%, #26262b 0 39%, #111 39.5% 41%, #1b1b20 41.5%);
+  box-shadow: inset 0 0 0 5px #0d0d0f;
+  transform: translateZ(calc(var(--dc-d) / -2 + 2px));
+}
+.dc-disc {
+  position: relative;
+  width: 86%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: conic-gradient(from 30deg, #d9d9de, #fff, #b9c7ff, #ffd0ef, #fff, #c8ffdc, #f2f2f2, #d9d9de);
+  box-shadow: 0 6px 16px #000a;
+}
+.dc-disc i {
+  position: absolute;
+  inset: 5%;
+  border-radius: 50%;
+  background: var(--c) center / cover;
+  background-blend-mode: multiply;
+  box-shadow: inset 0 0 0 1px #0003;
+}
+.dc-disc::after {
+  content: "";
+  position: absolute;
+  inset: 41%;
+  border-radius: 50%;
+  background: #26262b;
+  box-shadow: 0 0 0 9px #ffffffd9, 0 0 0 10px #0004;
+}
+/* Turns only while the film's music is playing, so it stops when the music does. */
+.dc-case[data-s="open"] .dc-disc[data-spin] { animation: dc-spin 9s linear infinite; }
+@keyframes dc-spin { to { transform: rotate(360deg); } }
+
+/* ── The door: poster outside, notes inside ── */
+.dc-front, .dc-inner {
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.dc-front { padding: 6px 5px 6px 10px; }
+.dc-inner {
+  padding: 6px;
+  transform: rotateY(180deg);
+}
+.dc-art {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--r-xs);
+  background: var(--c);
+  color: var(--ct);
+}
+.dc-front-art .cr-poster {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.dc-sticker {
+  position: absolute;
+  right: 8px;
+  bottom: 10px;
+}
+.dc-gloss {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-case);
+  background: linear-gradient(104deg, #ffffff47 0%, #fff0 24%, #fff0 62%, #ffffff1f 100%);
+  box-shadow: inset 0 0 0 1px #ffffff26, inset 9px 0 0 -8px #ffffff40;
+  pointer-events: none;
+}
+.dc-note {
+  height: 100%;
+  padding: 14px 12px;
+  border-radius: var(--r-xs);
+  background: var(--c);
+  color: var(--ct);
+  font: 400 9.5px/1.6 var(--cjk);
+}
+.dc-note b {
+  display: block;
+  margin-bottom: 15px;
+  font-weight: 600;
+}
+.dc-note p {
+  display: -webkit-box;
+  overflow-wrap: anywhere;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 15;
+  line-clamp: 15;
+}
+
+/* ── The back: still, title, synopsis, score grid, small print ── */
+.dc-back-art {
+  display: flex;
+  flex-direction: column;
+  font: 400 8.5px/1.5 var(--cjk);
+}
+.dc-still {
+  display: block;
+  flex: none;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+  object-fit: cover;
+  background: #0003;
+}
+.dc-back-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 9px 10px 8px;
+}
+.dc-back-title {
+  flex: none;
+  margin-bottom: 4px;
+  font-size: 21px;
+  line-height: .95;
+  letter-spacing: 0;
+}
+.dc-synopsis {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+.dc-synopsis p { overflow-wrap: anywhere; }
+.dc-grid {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  margin: 8px 0;
+  color: inherit;
+  text-align: start;
+  cursor: zoom-in;
+}
+.dc-case[data-s="zoom"] .dc-grid { cursor: zoom-out; }
+.dc-cell {
+  display: block;
+  padding: 3px 4px;
+  border: 1px solid currentColor;
+  font: 400 6.5px var(--mono);
+}
+.dc-cell b {
+  display: block;
+  font: 900 15px/1 var(--disp);
+}
+.dc-grid-plus {
+  position: absolute;
+  top: -9px;
+  right: -3px;
+  display: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ct);
+  color: var(--c);
+  font: 700 10px/14px var(--cjk);
+  font-style: normal;
+  text-align: center;
+}
+.dc-case[data-s="back"] .dc-grid-plus { display: block; }
+.dc-foot {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+  font: 400 6.5px/1.5 var(--mono);
+}
+.dc-foot p { min-width: 0; }
+.dc-foot p span { display: block; }
+.dc-barcode {
+  flex: none;
+  width: 62px;
+  height: 24px;
+  border: 2px solid #fff;
+  background: repeating-linear-gradient(90deg, #0d0d0d 0 2px, #fff 2px 3px, #0d0d0d 3px 4px, #fff 4px 7px, #0d0d0d 7px 8px, #fff 8px 10px);
+}
+
+/* ── Which faces count in each pose ──
+   A face that is turned away or shut inside is hidden outright. It then costs nothing to
+   paint, cannot take a tap meant for the face in front of it (3D hit-testing does not
+   go by depth), cannot be tabbed to, and is not read out. A face appears the moment a
+   turn starts and is hidden only once the turn has ended.
+     front: the door's outside, the spine
+     back, zoom: the back, the spine
+     open: the tray, the door's inside (the back's plastic stays, behind the tray's corners) */
+.dc-front, .dc-back, .dc-back-art, .dc-inner, .dc-tray, .dc-side .cr-spine-t {
+  visibility: hidden;
+  transition: visibility 0s linear var(--dc-dur);
+}
+.dc-case[data-s="front"] :is(.dc-front, .dc-side .cr-spine-t),
+.dc-case:is([data-s="back"], [data-s="zoom"]) :is(.dc-back, .dc-back-art, .dc-side .cr-spine-t),
+.dc-case[data-s="open"] :is(.dc-tray, .dc-inner, .dc-back) {
+  visibility: visible;
+  transition-delay: 0s;
+}
+.dc-inner, .dc-tray { pointer-events: none; }
+.dc-case:is([data-s="back"], [data-s="zoom"]) .dc-door { pointer-events: none; }
+
+/* ── Small screens: the open case and the zoom need the room ── */
+@media (max-width: 379px) {
+  .dc-stage { --dc-zoom: 1.56; --dc-zoom-y: -96px; }
+}
+@media (max-width: 345px) {
+  .dc-stage { --dc-zoom: 1.5; --dc-zoom-y: -84px; transform: scale(.9); }
+}
+
+/* ── Reduced motion: no turning. The page fades the stage between poses instead. ── */
+@media (prefers-reduced-motion: reduce) {
+  .dc-case, .dc-door,
+  .dc-front, .dc-back, .dc-back-art, .dc-inner, .dc-tray, .dc-side .cr-spine-t { transition: none; }
+  .dc-stage::after { transition: none; }
+  .dc-case[data-s="open"] .dc-disc[data-spin] { animation: none; }
+}

@@ -1,0 +1,26 @@
+/* The DVD shelf: rows of spines, each row scrolling sideways. */
+.sh {
+  display: grid;
+  gap: 18px;
+}
+.sh-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  /* The height of a spine, held while the row is still empty. */
+  min-height: 262px;
+  padding-right: var(--gutter);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.sh-row::-webkit-scrollbar { display: none; }
+.sh-row > .cr-spine {
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sh-row > .cr-spine:focus-visible {
+  outline: 2px solid var(--paper);
+  outline-offset: -4px;
+}

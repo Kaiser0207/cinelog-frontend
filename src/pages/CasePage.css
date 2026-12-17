@@ -1,0 +1,153 @@
+/* The DVD case page: the whole screen takes the film's colour. The box itself is in
+   components/case/DvdCase.css. */
+.cs {
+  --acc: var(--ct);
+  --accfg: var(--c);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(14px + var(--safe-top)) var(--gutter) calc(12px + var(--tabbar-space));
+  overflow: hidden;
+  background: var(--c);
+  color: var(--ct);
+}
+.cs[data-pose="zoom"] { cursor: zoom-out; }
+
+.cs-top {
+  position: relative;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cs-top > .cr-mono {
+  min-width: 0;
+  overflow: hidden;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--accfg);
+  font: 400 17px/1 var(--cjk);
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.cs-round svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cs-round:active { transform: scale(.92); }
+.cs-round:focus-visible { outline-color: var(--ct); }
+
+.cs-seg {
+  z-index: 9;
+  margin: 2px auto 16px;
+}
+.cs-info {
+  position: relative;
+  z-index: 9;
+}
+.cs-title {
+  /* 10px under the title, less the room the shared title keeps for descenders. */
+  margin: 6px 0 calc(10px - .08em);
+  font-size: 44px;
+  letter-spacing: 0;
+}
+.cs-other {
+  margin: -2px 0 8px;
+  font: 700 18px/1.1 var(--disp);
+  text-transform: uppercase;
+  opacity: .78;
+}
+.cs-facts {
+  margin-bottom: 8px;
+  line-height: 1.7;
+  opacity: .82;
+}
+.cs-hint { font: 400 13px/1.65 var(--cjk); }
+
+/* ── Open: the six scores as thin light bars on ink ── */
+.cs-bars {
+  display: grid;
+  gap: 7px;
+  margin: 0 0 14px;
+  padding: 16px;
+  background: var(--ink);
+  color: #f3f3f0;
+}
+.cs-bars > div {
+  display: grid;
+  grid-template-columns: var(--cs-bar-label, 54px) 1fr;
+  align-items: center;
+  gap: 8px;
+}
+/* The English names are longer ("Cinematography"). */
+.cs-bars:lang(en) { --cs-bar-label: 98px; }
+.cs-bars dt {
+  overflow: hidden;
+  font: 600 11px var(--cjk);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-bars dd {
+  display: grid;
+  grid-template-columns: 1fr 30px;
+  align-items: center;
+  gap: 8px;
+}
+.cs-bars i {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: #f3f3f02e;
+}
+.cs-bars i::after {
+  content: "";
+  display: block;
+  width: var(--w);
+  height: 100%;
+  background: #f3f3f0;
+}
+.cs-bars b {
+  font: 600 11px var(--mono);
+  text-align: right;
+}
+
+.cs-music {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  /* Taller than it looks, for the thumb; the margins take the extra back. */
+  margin: -4px 0;
+  padding: 8px 0 6px;
+  color: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.cs-music > span { flex: none; }
+.cs-music > .cs-music-track {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cs-info .cr-cta {
+  margin-top: 14px;
+  text-decoration: none;
+}

@@ -1,6 +1,191 @@
-import StubPage from '../components/shell/StubPage.jsx';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useLibrary } from '../api/library.jsx';
+import { useLanguage } from '../i18n/index.jsx';
+import { avoidClash } from '../lib/colors.js';
+import { formatDay } from '../lib/dates.js';
+import { genreNames } from '../lib/genres.js';
+import { tmdb } from '../lib/img.js';
+import { formatScore } from '../lib/score.js';
+import { catalogNo, displayTitle } from '../lib/titles.js';
+import FilmTitle from '../components/shared/FilmTitle.jsx';
+import Pill, { Cta } from '../components/shared/Pill.jsx';
+import Poster from '../components/shared/Poster.jsx';
+import { Empty } from '../components/shared/StateViews.jsx';
+import { warmCase } from '../components/case/warmCase.js';
+import Shelf from '../components/shelf/Shelf.jsx';
+import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
+import { byRecent, lastWatch, pickMonth, recentFilms, watchesInMonth } from '../components/shelf/homeModel.js';
+import SiteFooter from '../components/shell/SiteFooter.jsx';
+import { TopBar } from '../components/shell/TopMenu.jsx';
+import './HomePage.css';
 
-// Placeholder. The whole file is replaced when this page is built.
+const FROM_TAP = { fromTap: true };
+const two = (n) => String(n).padStart(2, '0');
+// The wide space the mono labels use between two facts.
+const GAP = '\u3000';
+
+function mediaLabel(item, t) {
+  if (item.is_anime) return t('mediaAnime');
+  return item.media_type === 'tv' ? t('mediaTv') : t('mediaMovie');
+}
+
+// The three blocks rise in one after another the first time home is shown in a visit,
+// and never again: not on the way back from a case, not when switching tabs.
+let hasEntered = false;
+// The three blocks have finished rising by then (0.3s, the last one 0.14s behind).
+const ENTRANCE_MS = 520;
+
+// One of the last three films watched: a block in the film's own colour.
+function RecentFilm({ item, vars, index, rise }) {
+  const { t, lang } = useLanguage();
+  const still = tmdb(item.backdrop_path, 780) || tmdb(item.poster_path, 780);
+  const score = formatScore(item.total_score);
+  const watches = item.watch_dates.length;
+  return (
+    // Two boxes: the entrance animation holds the outer one's transform for good, so the
+    // press feedback needs a transform of its own on the inner one.
+    <div className={rise ? 'hm-film-slot cr-rise-in' : 'hm-film-slot'} style={{ '--i': index }}>
+      <Link className="hm-film cr-press" style={vars} to={`/case/${item.id}`} state={FROM_TAP} onPointerDown={() => warmCase(item)} onClick={ignoreRepeat}>
+        <span className="hm-still">
+          {still ? <img src={still} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /> : null}
+          <span className="hm-still-no cr-mono" aria-hidden="true">{two(index + 1)}</span>
+        </span>
+        <span className="hm-film-date"><Pill variant="line">{formatDay(lastWatch(item), lang)}</Pill></span>
+        <span className="hm-film-kind cr-mono">
+          {item.genres?.length ? `${genreNames(item.genres, lang).join('・')}${GAP}` : ''}{mediaLabel(item, t)}
+        </span>
+        <FilmTitle item={item} as="h3" fit max={3} className="hm-film-title" />
+        <Pill className="hm-film-open">{t('home.openCase')}</Pill>
+        <span className="hm-film-row">
+          <span className="cr-mono">
+            {t('home.filmNo', { no: catalogNo(item) })}
+            {watches > 1 ? `${GAP}${t('home.watchedTimes', { n: watches })}` : ''}
+          </span>
+          {score ? <b className="hm-film-score">{score}</b> : null}
+        </span>
+      </Link>
+    </div>
+  );
+}
+
+// The cobalt block: the month in big letters, then one poster for every watch in it,
+// oldest to newest, in a row that scrolls sideways and opens on its newest end.
+function MonthBlock({ items, today }) {
+  const { t, lang } = useLanguage();
+  const { ym, current, empty } = useMemo(() => pickMonth(items, today), [items, today]);
+  const watches = useMemo(() => watchesInMonth(items, ym), [items, ym]);
+  const stripRef = useRef(null);
+  const year = Number(ym.slice(0, 4));
+  const month = Number(ym.slice(5, 7));
+  const monthName = t(`home.month${month}`);
+  const thisMonth = Number((today || '').slice(5, 7));
+
+  useLayoutEffect(() => {
+    const strip = stripRef.current;
+    if (strip) strip.scrollLeft = strip.scrollWidth;
+  }, [ym, watches.length]);
+
+  return (
+    <section className="hm-month" aria-labelledby="hm-month-title">
+      <p className="cr-mono">{t('home.monthLabel', { year })}</p>
+      <h2 id="hm-month-title" className="hm-month-title" lang="en">
+        {monthName}<br />{watches.length === 1 ? t('home.monthFilmsOne') : t('home.monthFilmsMany', { n: watches.length })}
+      </h2>
+      {empty ? <p className="hm-month-note">{t('home.monthEmpty')}</p> : null}
+      {!current ? (
+        <p className="hm-month-note">
+          {t('home.monthFallback', { thisMonth, thisMonthName: t(`home.month${thisMonth}`), year, month, monthName })}
+        </p>
+      ) : null}
+      {watches.length > 0 && (
+        <div ref={stripRef} className="hm-strip" role="group" aria-label={t('home.stripLabel', { year, month, monthName })}>
+          {watches.map(({ date, item }) => (
+            <Link
+              key={`${date}-${item.id}`}
+              className="hm-poster cr-press"
+              to={`/diary?ym=${ym}&day=${date}`}
+              onClick={ignoreRepeat}
+              aria-label={t('home.dayOne', { date: formatDay(date, lang), title: displayTitle(item, lang) })}
+              style={{ '--c': item.colors?.c, '--ct': item.colors?.ct }}
+            >
+              <Poster item={item} w={185} decorative />
+              <span className="hm-poster-day" aria-hidden="true">{Number(date.slice(8, 10))}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+      <Cta as={Link} to={`/diary?ym=${ym}`} className="hm-month-cta" onClick={ignoreRepeat}>{t('home.openCalendar')}</Cta>
+    </section>
+  );
+}
+
 export default function HomePage() {
-  return <StubPage name="home" tone="pink" />;
+  const { t } = useLanguage();
+  const { items, today } = useLibrary();
+  const recent = useMemo(() => avoidClash(recentFilms(items, 3)), [items]);
+  const shelf = useMemo(() => byRecent(items), [items]);
+  const rise = useRef(!hasEntered).current;
+  useEffect(() => { hasEntered = true; }, []);
+
+  // On that first showing the month and the shelf, both below the fold, are built just
+  // after the entrance rather than in the same breath, so the blocks rise without a
+  // hitch. Scrolling builds them at once. Coming back to home builds everything
+  // together, so the page is its full height before the scroll position is restored.
+  const [below, setBelow] = useState(!rise);
+  useEffect(() => {
+    if (below) return undefined;
+    let idle = 0;
+    const build = () => setBelow(true);
+    const timer = window.setTimeout(() => {
+      if (typeof window.requestIdleCallback !== 'function') build();
+      else idle = window.requestIdleCallback(build, { timeout: 500 });
+    }, ENTRANCE_MS);
+    window.addEventListener('scroll', build, { passive: true, once: true });
+    return () => {
+      window.clearTimeout(timer);
+      if (idle) window.cancelIdleCallback(idle);
+      window.removeEventListener('scroll', build);
+    };
+  }, [below]);
+
+  return (
+    <main className="hm">
+      <header className="hm-hero">
+        <TopBar />
+        <h1 className="hm-hero-title">Cine<br />Rooms</h1>
+        <p className="hm-hero-line">{t('home.tagline')}</p>
+      </header>
+
+      {items.length === 0 ? (
+        <Empty title={t('home.emptyTitle')} className="hm-empty">{t('home.emptyBody')}</Empty>
+      ) : (
+        <>
+          {recent.length > 0 && (
+            <section aria-labelledby="hm-recent-title">
+              <div className="hm-label cr-mono">
+                <h2 id="hm-recent-title">{t('home.recentLabel')}</h2>
+                <span aria-hidden="true">{recent.length > 1 ? `01 — ${two(recent.length)}` : '01'}</span>
+              </div>
+              {recent.map(({ item, vars }, index) => <RecentFilm key={item.id} item={item} vars={vars} index={index} rise={rise} />)}
+            </section>
+          )}
+
+          {below && (
+            <>
+              <MonthBlock items={items} today={today} />
+
+              <section className="hm-shelf" aria-labelledby="hm-shelf-title">
+                <p className="cr-mono">{t('home.shelfLabel', { n: items.length })}</p>
+                <h2 id="hm-shelf-title" className="hm-shelf-title" lang="en">{t('home.shelfTitle')}</h2>
+                <Shelf items={shelf} />
+              </section>
+            </>
+          )}
+        </>
+      )}
+
+      <SiteFooter />
+    </main>
+  );
 }
