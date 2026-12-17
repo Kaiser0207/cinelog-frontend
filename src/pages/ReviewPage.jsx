@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { useLibrary } from '../api/library.jsx';
 import { useFilmAudio } from '../audio/FilmAudio.jsx';
@@ -10,6 +10,7 @@ import { formatDay } from '../lib/dates.js';
 import { lastEpisode } from '../lib/episodes.js';
 import { genreNames } from '../lib/genres.js';
 import { tmdb } from '../lib/img.js';
+import { arrivedByHistory } from '../lib/useAfterEntrance.js';
 import { formatScore } from '../lib/score.js';
 import { displayTitle, secondaryTitle } from '../lib/titles.js';
 import { noteExcerpt, scoreRows } from '../components/case/caseModel.js';
@@ -84,9 +85,12 @@ function ReviewView({ id }) {
 
   // Reached by a tap inside the site: the music starts as soon as the review knows
   // which track it is. Once per visit to the page; the tap that led here unlocked sound.
+  // Coming back with the back button brings the tap flag along with the history entry,
+  // but nobody tapped into the review this time: music that has ended stays ended.
   const { start } = audio;
   const autoStarted = useRef(false);
-  const fromTap = location.state?.fromTap;
+  const [cameBack] = useState(arrivedByHistory);
+  const fromTap = location.state?.fromTap && !cameBack;
   useEffect(() => {
     if (autoStarted.current || !preview) return;
     autoStarted.current = true;

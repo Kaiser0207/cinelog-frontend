@@ -73,6 +73,14 @@ export default function Reactions({ reviewId }) {
     } catch {
       setState(before);
       setFailed(true);
+      // The tap made the first answer about the counts be dropped if it was still on
+      // its way, so what is on screen may be older than the server: ask again.
+      const asked = taps.current;
+      apiGet(`/api/reviews/${reviewId}/reactions`, { params: { client_id: clientId() } })
+        .then((data) => {
+          if (asked === taps.current) setState({ counts: data?.counts || {}, mine: data?.your_reaction || null });
+        })
+        .catch(() => { /* what was there before the tap stays */ });
     } finally {
       busy.current = false;
     }

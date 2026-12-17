@@ -13,6 +13,11 @@ if (typeof window !== 'undefined') {
   window.addEventListener('popstate', () => { lastBack = performance.now(); });
 }
 
+/** Whether the page being mounted right now was reached by back or forward. */
+export function arrivedByHistory() {
+  return performance.now() - lastBack < BACK_WINDOW_MS;
+}
+
 /**
  * `settled` is false while a page that was just tapped into is still sliding in, true
  * once it has come to rest. A page uses it to build only what is on the first screen
@@ -32,7 +37,7 @@ export function useAfterEntrance() {
   // Before paint: the shell marks the page element with data-in while it slides.
   useLayoutEffect(() => {
     const sliding = document.querySelector('.cr-page')?.hasAttribute('data-in');
-    const back = performance.now() - lastBack < BACK_WINDOW_MS;
+    const back = arrivedByHistory();
     if (!sliding || back) setState({ settled: true, late: false });
   }, []);
 

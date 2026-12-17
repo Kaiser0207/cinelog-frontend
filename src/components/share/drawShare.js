@@ -13,6 +13,7 @@ const BRAND = 'Nevis, "Noto Sans TC", sans-serif';
 const STICKER = '#ffe61a';
 const PLASTIC = '#17171b';
 const FONT_WAIT_MS = 4000;
+const IMAGE_WAIT_MS = 12000;
 // The flat artwork of the case is drawn this many times its design size, so it is
 // still sharp after being stretched onto the picture.
 const TEXTURE_SCALE = 3;
@@ -30,16 +31,24 @@ export function loadImage(url) {
   if (images.has(url)) return images.get(url);
   const pending = new Promise((resolve) => {
     const image = new Image();
+    // Not kept when it fails, so the next drawing asks again.
+    const giveUp = () => {
+      images.delete(url);
+      resolve(null);
+    };
+    // A picture that never answers must not hold the drawing back for good: it is left out.
+    const timer = window.setTimeout(giveUp, IMAGE_WAIT_MS);
     image.crossOrigin = 'anonymous';
     image.decoding = 'async';
     // Decoded here, off the main thread, rather than inside the first frame that draws it.
     image.onload = () => {
+      window.clearTimeout(timer);
       if (typeof image.decode !== 'function') resolve(image);
       else image.decode().then(() => resolve(image), () => resolve(image));
     };
     image.onerror = () => {
-      images.delete(url);
-      resolve(null);
+      window.clearTimeout(timer);
+      giveUp();
     };
     image.src = url;
   });
@@ -420,29 +429,43 @@ export async function drawShare(canvas, spec, isCurrent = () => true) {
   const collage = spec.layout !== 'block';
 
   // The two faces of the case, each in a frame of its own.
-  const faces = { spine: spineTexture(content, k), front: null };
-  await nextFrame();
-  if (!isCurrent()) return false;
-  faces.front = frontTexture(content, poster, collage, k);
-  await nextFrame();
-  if (!isCurrent()) return false;
+  // The working canvases are handed back the moment the drawing ends, however it ends:
+  // an iPhone is slow to free them and caps how much canvas one page may hold.
+  const scratch = [];
+  const keep = (sheetCanvas) => {
+    scratch.push(sheetCanvas);
+    return sheetCanvas;
+  };
+  try {
+    const faces = { spine: keep(spineTexture(content, k)), front: null };
+    await nextFrame();
+    if (!isCurrent()) return false;
+    faces.front = keep(frontTexture(content, poster, collage, k));
+    await nextFrame();
+    if (!isCurrent()) return false;
 
-  // Painted off screen and copied over in one go, so the preview never shows a half-drawn frame.
-  const buffer = document.createElement('canvas');
-  buffer.width = w;
-  buffer.height = h;
-  const ctx = buffer.getContext('2d');
-  if (collage) paintCollage(ctx, spec, faces, stills.slice(0, 3), k);
-  else paintBlock(ctx, spec, faces, k);
-  await nextFrame();
-  if (!isCurrent()) return false;
+    // Painted off screen and copied over in one go, so the preview never shows a half-drawn frame.
+    const buffer = keep(document.createElement('canvas'));
+    buffer.width = w;
+    buffer.height = h;
+    const ctx = buffer.getContext('2d');
+    if (collage) paintCollage(ctx, spec, faces, stills.slice(0, 3), k);
+    else paintBlock(ctx, spec, faces, k);
+    await nextFrame();
+    if (!isCurrent()) return false;
 
-  if (canvas.width !== w) canvas.width = w;
-  if (canvas.height !== h) canvas.height = h;
-  const out = canvas.getContext('2d');
-  out.clearRect(0, 0, w, h);
-  out.drawImage(buffer, 0, 0);
-  return true;
+    if (canvas.width !== w) canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    const out = canvas.getContext('2d');
+    out.clearRect(0, 0, w, h);
+    out.drawImage(buffer, 0, 0);
+    return true;
+  } finally {
+    for (const used of scratch) {
+      used.width = 0;
+      used.height = 0;
+    }
+  }
 }
 
 // The canvas as a PNG. Rejects when the canvas cannot be read back.

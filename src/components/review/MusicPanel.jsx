@@ -13,8 +13,10 @@ import { BarsIcon, NoteIcon, OutIcon } from './icons.jsx';
 export default function MusicPanel({ track, audio, art, onToggle }) {
   const { t } = useLanguage();
   const [spotify, setSpotify] = useState(false);
-  if (!track) return null;
   const sounding = audio.playing && !audio.muted;
+  // The preview was started again, from here or from the button at the top: the player gives way.
+  if (spotify && sounding) setSpotify(false);
+  if (!track) return null;
   const action = !audio.playing ? t('review.playPreview') : audio.muted ? t('review.musicUnmute') : t('review.musicMute');
 
   const toggleSpotify = () => {
