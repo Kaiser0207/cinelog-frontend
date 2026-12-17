@@ -1,22 +1,9 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
+import { arrivedByHistory } from './arrival.js';
 
 // The page transition has finished sliding by then (240ms, see lib/motion.js).
 const ENTRANCE_MS = 300;
-// A page reached by back or forward mounts this soon after the browser says so.
-const BACK_WINDOW_MS = 1000;
 const SCROLL_GRACE_MS = 200;
-
-// Inside <Routes location={…}> the router reports every navigation as POP, so back and
-// forward are told apart here by listening for them.
-let lastBack = -Infinity;
-if (typeof window !== 'undefined') {
-  window.addEventListener('popstate', () => { lastBack = performance.now(); });
-}
-
-/** Whether the page being mounted right now was reached by back or forward. */
-export function arrivedByHistory() {
-  return performance.now() - lastBack < BACK_WINDOW_MS;
-}
 
 /**
  * `settled` is false while a page that was just tapped into is still sliding in, true

@@ -10,8 +10,8 @@ import { envelope, filmIdOfPath } from './schedule.js';
  *
  *   const { playing, muted, hasTrack, start, stop, toggleMute, prime } = useFilmAudio(reviewId, preview);
  *
- * - The clip is fetched and decoded as soon as the page knows its address, so the tap
- *   that starts it is answered with sound and not with a download.
+ * - The clip is fetched as soon as the page knows its address, so the tap that starts
+ *   it is answered with sound and not with a download.
  *
  * - start() must run inside the visitor's own tap handler, or the browser blocks it. A
  *   page that wants to start once its data has arrived calls prime() in the tap that led
@@ -70,16 +70,31 @@ function resumeSoon(ctx) {
   ]);
 }
 
+// The files themselves, by address: fetched ahead of the tap, decoded only to be played.
+const downloads = new Map();
+const DOWNLOADS_KEPT = 3;
+
+function download(url) {
+  if (downloads.has(url)) return downloads.get(url);
+  const pending = fetch(url).then((response) => {
+    if (!response.ok) {
+      const error = new Error(`preview ${response.status}`);
+      error.status = response.status;
+      throw error;
+    }
+    return response.arrayBuffer();
+  });
+  downloads.set(url, pending);
+  pending.catch(() => { downloads.delete(url); });
+  while (downloads.size > DOWNLOADS_KEPT) downloads.delete(downloads.keys().next().value);
+  return pending;
+}
+
 async function downloadClip(ctx, url) {
-  const response = await fetch(url);
-  if (!response.ok) {
-    const error = new Error(`preview ${response.status}`);
-    error.status = response.status;
-    throw error;
-  }
-  const bytes = await response.arrayBuffer();
+  const bytes = await download(url);
+  // Decoding empties the buffer it is given, so it gets a copy and the file can be played again.
   // The callback form: older Safari has no promise-returning decodeAudioData.
-  return new Promise((resolve, reject) => { ctx.decodeAudioData(bytes, resolve, reject); });
+  return new Promise((resolve, reject) => { ctx.decodeAudioData(bytes.slice(0), resolve, reject); });
 }
 
 function rampTo(param, value, now, seconds) {
@@ -239,12 +254,11 @@ export function FilmAudioProvider({ children }) {
     run(ctx, session, id, preview);
   }, [prime, stop, setPlaying, run]);
 
-  /** Fetch and decode a film's clip ahead of the tap that will play it. */
+  /** Fetch a film's clip ahead of the tap that will play it. Nothing is unlocked or decoded here. */
   const preload = useCallback((id, preview) => {
     if (id == null || !preview?.url || mutedRef.current) return;
-    const ctx = prime();
-    if (ctx) clip(ctx, freshRef.current.get(id) || preview.url).catch(() => {});
-  }, [prime, clip]);
+    download(freshRef.current.get(id) || preview.url).catch(() => {});
+  }, []);
 
   const toggleMute = useCallback(() => {
     const next = !mutedRef.current;

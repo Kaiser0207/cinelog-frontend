@@ -10,7 +10,7 @@ import { formatDay } from '../lib/dates.js';
 import { lastEpisode } from '../lib/episodes.js';
 import { genreNames } from '../lib/genres.js';
 import { tmdb } from '../lib/img.js';
-import { arrivedByHistory } from '../lib/useAfterEntrance.js';
+import { arrivedByHistory } from '../lib/arrival.js';
 import { formatScore } from '../lib/score.js';
 import { displayTitle, secondaryTitle } from '../lib/titles.js';
 import { noteExcerpt, scoreRows } from '../components/case/caseModel.js';

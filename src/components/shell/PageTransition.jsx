@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router';
+import { noteArrival } from '../../lib/arrival.js';
 import { DURATION } from '../../lib/motion.js';
 import { transitionKind } from '../../lib/routes.js';
 
@@ -95,6 +96,8 @@ export default function PageTransition({ children }) {
       dropGhost();
       ghost.current = { node: leaveGhost(pageRef.current), timer: window.setTimeout(dropGhost, GHOST_MS) };
       setKind(transitionKind(held.pathname, location.pathname, navigationType));
+      // Before the new page mounts, so it can ask how it was reached.
+      noteArrival(navigationType);
       setHeld(location);
       setPhase('in');
     }, 0);

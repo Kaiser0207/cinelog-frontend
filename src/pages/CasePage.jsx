@@ -127,13 +127,28 @@ function CaseView({ item }) {
     setParams((current) => caseSearch(current, nextState, nextZoom), { replace: true, state: navState });
   }, [setParams, navState]);
 
-  const { start } = audio;
+  const { start, prime, hasTrack } = audio;
+  // Opened before the review has said which track this film has: the music is owed.
+  const owed = useRef(false);
   const change = useCallback((nextState, nextZoom = false) => {
     // Opening is the visitor's own tap, which is what lets the music start. Shutting the
     // case does not stop it: the music belongs to the film and ends when the film is left.
-    if (nextState === 'open' && state !== 'open') start();
+    if (nextState === 'open' && state !== 'open') {
+      if (hasTrack) {
+        start();
+      } else if (item.has_music) {
+        // The tap still unlocks sound; the music starts the moment the track is known.
+        owed.current = true;
+        prime();
+      }
+    }
     show(nextState, nextZoom);
-  }, [state, start, show]);
+  }, [state, start, prime, hasTrack, item.has_music, show]);
+  useEffect(() => {
+    if (!owed.current || !hasTrack) return;
+    owed.current = false;
+    if (state === 'open') start();
+  }, [hasTrack, state, start]);
 
   const onCaseTap = (event) => {
     event.stopPropagation();
