@@ -2,6 +2,7 @@ import { useLocation } from 'react-router';
 import { routeMeta } from '../../lib/routes.js';
 import DesktopFrame from './DesktopFrame.jsx';
 import TabBar from './TabBar.jsx';
+import { useStatusBarColour } from './useStatusBarColour.js';
 import './shell.css';
 import '../shared/shared.css';
 
@@ -13,6 +14,7 @@ import '../shared/shared.css';
 export default function Shell({ children }) {
   const { pathname } = useLocation();
   const { tabBar } = routeMeta(pathname);
+  useStatusBarColour();
   return (
     <>
       <DesktopFrame />
