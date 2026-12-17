@@ -1,0 +1,46 @@
+/* Add-to-home-screen banner: floats above the tab bar on the home page. */
+.ip {
+  position: fixed;
+  z-index: calc(var(--z-tabbar) - 1);
+  bottom: calc(104px + var(--safe-bottom));
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: min(100% - 24px, 406px);
+  padding: 10px 6px 10px 10px;
+  border-radius: 22px;
+  background: var(--cobalt);
+  color: var(--paper);
+  transform: translateX(-50%);
+}
+.ip > img { flex: none; width: 44px; height: 44px; border-radius: 11px; }
+.ip-text { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.ip-text p { font: 400 12px/1.5 var(--cjk); overflow-wrap: anywhere; }
+.ip-text .ip-title { font: 700 14px/1.35 var(--cjk); }
+.ip-share { display: inline-block; width: 15px; height: 15px; margin: 0 3px; vertical-align: -2px; }
+.ip-install {
+  flex: none;
+  min-height: 40px;
+  padding: 8px 14px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 13px/1.4 var(--cjk);
+  cursor: pointer;
+}
+.ip-install:active { transform: scale(.96); }
+.ip-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: inherit;
+  font: 400 22px/1 var(--cjk);
+  cursor: pointer;
+}
+@media (min-width: 600px) {
+  .ip { display: none; }
+}

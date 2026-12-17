@@ -1,11 +1,11 @@
 import { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router';
-import { useLanguage } from './LanguageContext';
+import { useLanguage } from '../i18n/index.jsx';
+import './installPrompt.css';
 
 /*
- * InstallPrompt — a top banner that nudges mobile visitors to add CineRooms to
- * their home screen. The PWA itself is already installable (valid manifest +
+ * InstallPrompt — a banner above the tab bar that nudges mobile visitors to add
+ * CineRooms to their home screen. The PWA itself is already installable (valid manifest +
  * apple meta tags in index.html); this component is purely the *prompt UI*.
  *
  * Three real-world cases are handled separately:
@@ -73,10 +73,9 @@ function snooze(ms) {
 }
 
 // iOS share glyph (box with an up arrow), used in the Safari hint
-function ShareIcon({ className }) {
+function ShareIcon() {
   return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-      strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ip-share" aria-hidden="true">
       <path d="M12 3v13" />
       <path d="M8 7l4-4 4 4" />
       <path d="M5 12v7a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-7" />
@@ -158,84 +157,21 @@ export default function InstallPrompt() {
     setDismissed(true);
   };
 
-  // Render NOTHING off the home feed. Gating only `show` still let AnimatePresence
-  // play the exit animation when leaving home, so the z-[120] banner lingered for
-  // ~0.4s over a review page's back/language buttons and ate their taps. Returning
-  // null unmounts it instantly on navigation — no exit, no overlay on other routes.
-  if (pathname !== '/') return null;
+  // Only on the home page, and gone the moment another page opens: a banner that
+  // lingered over the next page would take the taps meant for it.
+  if (pathname !== '/' || !show) return null;
 
   return (
-    <AnimatePresence>
-      {show && (
-        <motion.div
-          key="install-banner"
-          initial={{ y: -120, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -120, opacity: 0 }}
-          transition={{ type: 'spring', damping: 26, stiffness: 280 }}
-          className="md:hidden fixed top-0 left-0 right-0 z-[120]"
-          role="region"
-          aria-live="polite"
-          aria-label={t('installTitle')}
-        >
-          <div
-            className="mx-3 rounded-2xl bg-bg-elevated/95 backdrop-blur-xl border border-border-subtle shadow-xl shadow-black/10"
-            style={{ marginTop: 'calc(env(safe-area-inset-top, 0px) + 0.75rem)' }}
-          >
-            <div className="flex items-center gap-3 p-3">
-              <img
-                src="/icons/icon-192.png"
-                alt=""
-                aria-hidden="true"
-                className="w-11 h-11 rounded-xl flex-shrink-0 border border-border-subtle"
-              />
-
-              <div className="min-w-0 flex-1">
-                <p className="text-text-primary text-sm font-semibold leading-tight font-google-sans">
-                  {t('installTitle')}
-                </p>
-
-                {mode === 'android' && (
-                  <p className="text-text-muted text-xs mt-0.5 leading-snug">{t('installDesc')}</p>
-                )}
-
-                {mode === 'ios-safari' && (
-                  <p className="text-text-muted text-xs mt-0.5 leading-snug flex items-center gap-1 flex-wrap">
-                    {t('iosInstallHintPre')}
-                    <ShareIcon className="w-3.5 h-3.5 inline-block text-text-primary" />
-                    {t('iosInstallHintPost')}
-                  </p>
-                )}
-
-                {mode === 'ios-other' && (
-                  <p className="text-text-muted text-xs mt-0.5 leading-snug">{t('openInSafari')}</p>
-                )}
-              </div>
-
-              {mode === 'android' && (
-                <button
-                  onClick={handleInstall}
-                  className="flex-shrink-0 px-4 py-2 rounded-xl bg-[#2b3ff2] text-white text-sm font-bold active:scale-95 transition-transform shadow-md shadow-[#2b3ff2]/25"
-                >
-                  {t('installBtn')}
-                </button>
-              )}
-
-              <button
-                onClick={handleDismiss}
-                aria-label={t('installDismiss')}
-                className="flex-shrink-0 w-8 h-8 -mr-1 flex items-center justify-center rounded-lg text-text-dim active:scale-90 transition-transform"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-                  strokeLinecap="round" className="w-4 h-4">
-                  <line x1="6" y1="6" x2="18" y2="18" />
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+    <div className="ip cr-fade-in" role="region" aria-live="polite" aria-label={t('installTitle')}>
+      <img src="/icons/icon-192.png" alt="" width="44" height="44" />
+      <div className="ip-text">
+        <p className="ip-title">{t('installTitle')}</p>
+        {mode === 'android' ? <p>{t('installDesc')}</p> : null}
+        {mode === 'ios-safari' ? <p>{t('iosInstallHintPre')}<ShareIcon />{t('iosInstallHintPost')}</p> : null}
+        {mode === 'ios-other' ? <p>{t('openInSafari')}</p> : null}
+      </div>
+      {mode === 'android' ? <button type="button" className="ip-install" onClick={handleInstall}>{t('installBtn')}</button> : null}
+      <button type="button" className="ip-close" aria-label={t('installDismiss')} onClick={handleDismiss}><span aria-hidden="true">×</span></button>
+    </div>
   );
 }
