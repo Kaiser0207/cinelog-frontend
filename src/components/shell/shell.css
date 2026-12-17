@@ -36,7 +36,9 @@
 
 /* ── Page transition ── */
 .cr-page { transition: opacity var(--dur-out) linear; }
-.cr-page[data-phase="out"] { opacity: 0; }
+/* The old page is on its way out: it must not take a second tap, which would
+   navigate again from a location it no longer represents. */
+.cr-page[data-phase="out"] { opacity: 0; pointer-events: none; }
 .cr-page[data-in] { animation: cr-in-left var(--dur-in) var(--ease-out) both; }
 .cr-page[data-in="right"] { animation-name: cr-in-right; }
 .cr-page[data-in="up"] { animation-name: cr-in-up; }

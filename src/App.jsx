@@ -22,43 +22,48 @@ if (typeof history !== 'undefined' && 'scrollRestoration' in history) {
 }
 
 // Home is in the first bundle; every other page is its own chunk.
-const loaders = {
-  diary: () => import('./pages/DiaryPage'),
-  search: () => import('./pages/SearchPage'),
-  stats: () => import('./pages/StatsPage'),
-  wrap: () => import('./pages/WrapPage'),
-  case: () => import('./pages/CasePage'),
-  review: () => import('./pages/ReviewPage'),
-  share: () => import('./pages/SharePage'),
-  add: () => import('./pages/AddPage'),
-  edit: () => import('./pages/EditPage'),
-  suggestions: () => import('./pages/SuggestionsPage'),
-  about: () => import('./pages/AboutPage'),
-  data: () => import('./pages/DataPage'),
-};
-const DiaryPage = lazy(loaders.diary);
-const SearchPage = lazy(loaders.search);
-const StatsPage = lazy(loaders.stats);
-const WrapPage = lazy(loaders.wrap);
-const CasePage = lazy(loaders.case);
-const ReviewPage = lazy(loaders.review);
-const SharePage = lazy(loaders.share);
-const AddPage = lazy(loaders.add);
-const EditPage = lazy(loaders.edit);
-const SuggestionsPage = lazy(loaders.suggestions);
-const AboutPage = lazy(loaders.about);
-const DataPage = lazy(loaders.data);
+//
+// React.lazy suspends on the first render of a component even when its chunk is
+// already in memory, and React then keeps the fallback up for ~300ms — a blank
+// flash in the middle of the slide-in. Once a chunk has been fetched (warmed on
+// idle or on press) the loader hands back a thenable that resolves synchronously,
+// so the page renders in the same pass with no fallback at all.
+function page(load) {
+  let loaded = null;
+  let pending = null;
+  const preload = () => {
+    pending ||= load().then((mod) => { loaded = mod; return mod; });
+    pending.catch(() => { pending = null; });
+    return pending;
+  };
+  const Component = lazy(() => (loaded ? { then: (resolve) => resolve(loaded) } : preload()));
+  Component.preload = preload;
+  return Component;
+}
+
+const DiaryPage = page(() => import('./pages/DiaryPage'));
+const SearchPage = page(() => import('./pages/SearchPage'));
+const StatsPage = page(() => import('./pages/StatsPage'));
+const WrapPage = page(() => import('./pages/WrapPage'));
+const CasePage = page(() => import('./pages/CasePage'));
+const ReviewPage = page(() => import('./pages/ReviewPage'));
+const SharePage = page(() => import('./pages/SharePage'));
+const AddPage = page(() => import('./pages/AddPage'));
+const EditPage = page(() => import('./pages/EditPage'));
+const SuggestionsPage = page(() => import('./pages/SuggestionsPage'));
+const AboutPage = page(() => import('./pages/AboutPage'));
+const DataPage = page(() => import('./pages/DataPage'));
 
 // The component gallery exists only in development; the production build drops it.
 const DevKitPage = import.meta.env.DEV ? lazy(() => import('./pages/DevKitPage')) : null;
 
 // One tap away from home: fetch these chunks once the browser is idle, so the page is
 // already there when the transition slides it in.
-const WARM = ['diary', 'search', 'stats', 'case'];
+const WARM = [DiaryPage, SearchPage, StatsPage, CasePage, ReviewPage];
 
 function useWarmChunks() {
   useEffect(() => {
-    const warm = () => WARM.forEach((name) => { loaders[name]().catch(() => {}); });
+    const warm = () => WARM.forEach((Page) => { Page.preload().catch(() => {}); });
     if (typeof window.requestIdleCallback === 'function') {
       const id = window.requestIdleCallback(warm, { timeout: 4000 });
       return () => window.cancelIdleCallback(id);

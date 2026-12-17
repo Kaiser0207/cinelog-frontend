@@ -95,6 +95,9 @@ body {
   .cr-press:active {
     transform: none;
   }
+  .cr-liq {
+    transition: none !important;
+  }
   .cr-rise-in {
     animation-name: cr-fade;
     animation-duration: var(--dur-fade) !important;

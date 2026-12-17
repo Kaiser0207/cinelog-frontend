@@ -19,7 +19,10 @@
   text-transform: uppercase;
   overflow-wrap: break-word;
 }
-.cr-title[data-fit] { overflow: hidden; }
+/* Han glyphs fill the whole em box: at .9 two lines touch. */
+.cr-title[data-cjk] { line-height: 1.1; }
+/* Room below the last line so the tight line-height does not clip descenders. */
+.cr-title[data-fit] { overflow: hidden; padding-bottom: .08em; }
 .cr-tseg { display: inline-block; white-space: nowrap; }
 
 /* ── Poster ── */
@@ -44,32 +47,29 @@
 /* ── ScoreSticker: ten-point star, white die-cut rim, yellow ink ── */
 .cr-stk {
   --stk: 80px;
-  --stk-star: polygon(50% 0%, 62.1% 12.9%, 79.4% 9.5%, 81.6% 27.1%, 97.6% 34.5%, 89% 50%, 97.6% 65.5%, 81.6% 72.9%, 79.4% 90.5%, 62.1% 87.1%, 50% 100%, 37.9% 87.1%, 20.6% 90.5%, 18.4% 72.9%, 2.4% 65.5%, 11% 50%, 2.4% 34.5%, 18.4% 27.1%, 20.6% 9.5%, 37.9% 12.9%);
+  position: relative;
   display: inline-block;
   flex: none;
   width: var(--stk);
   height: var(--stk);
   transform: rotate(-12deg);
-  filter: drop-shadow(0 3px 3px #0007);
 }
-.cr-stk-die {
-  display: block;
+/* One SVG: offset shadow, white die-cut edge, yellow face. No clip-path and no
+   filter, so a wall of stickers costs nothing to paint. */
+.cr-stk-art {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  padding: calc(var(--stk) * .0625);
-  background: #fbfbf7;
-  clip-path: var(--stk-star);
+  overflow: visible;
 }
 .cr-stk-ink {
+  position: absolute;
+  inset: 0;
   display: grid;
   place-content: center;
-  width: 100%;
-  height: 100%;
-  background-color: var(--sticker);
-  background-image: linear-gradient(140deg, #fff3, #fff0 45%, #0002);
   color: var(--ink);
   text-align: center;
-  clip-path: var(--stk-star);
 }
 .cr-stk-ink b {
   display: block;
@@ -108,8 +108,10 @@
   flex: 1;
   min-height: 0;
   align-self: center;
-  padding: 10px 0 8px;
+  /* Side padding keeps the glyph edges inside the box at line-height 1. */
+  padding: 10px 3px 8px;
   overflow: hidden;
+  overflow-wrap: anywhere;
   writing-mode: vertical-rl;
   white-space: nowrap;
 }
