@@ -41,6 +41,7 @@
 
     <!-- PWA: installable, full-screen on phones -->
     <link rel="manifest" href="/manifest.json" />
+    <link rel="alternate" type="application/rss+xml" title="CineRooms" href="/rss.xml" />
     <meta name="theme-color" content="#ffb3de" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -53,8 +54,8 @@
     <style>
       /* Inline so the launch screen is fully styled at first paint, before the
          bundled CSS loads: no unstyled flash and no font swap. The native splash is a
-         plain fill with no icon, so the icon and wordmark animate in here exactly
-         once, at their final spot. The @font-face is repeated here (nevis.ttf is
+         plain fill of the same pink, so the wordmark animates in here exactly
+         once, at its final spot. The @font-face is repeated here (nevis.ttf is
          preloaded above) so the wordmark renders in Nevis. Literal colours because
          the CSS variables are not defined yet. */
       @font-face {
@@ -72,28 +73,20 @@
         position: fixed; inset: 0; z-index: 3000;
         background: #ffb3de; transition: opacity 0.5s ease;
       }
-      #launch-screen img {
-        width: 32vmin; height: 32vmin;
-        opacity: 0;
-        animation: launchIcon 0.55s ease 0.05s forwards;
-      }
-      @keyframes launchIcon {
-        from { opacity: 0; transform: scale(0.92); }
-        to { opacity: 1; transform: scale(1); }
-      }
+      /* Wordmark only: the app icon carries its own background square, which
+         would show as a box on the pink. */
       #launch-screen .launch-wordmark {
-        position: absolute; top: calc(50% + 19vmin);
         font-family: 'Nevis', 'Noto Sans TC', system-ui, sans-serif;
         font-size: clamp(2rem, 9vmin, 3rem); letter-spacing: -0.02em;
         color: #0d0d0d; opacity: 0;
-        animation: launchWordmark 0.6s ease 0.3s forwards;
+        animation: launchWordmark 0.5s ease 0.05s forwards;
       }
       @keyframes launchWordmark {
         from { opacity: 0; transform: translateY(10px); }
         to { opacity: 1; transform: translateY(0); }
       }
       @media (prefers-reduced-motion: reduce) {
-        #launch-screen img, #launch-screen .launch-wordmark { animation: none; opacity: 1; }
+        #launch-screen .launch-wordmark { animation: none; opacity: 1; }
       }
       #launch-screen.launch-hide { opacity: 0; pointer-events: none; }
     </style>
@@ -122,7 +115,6 @@
   </head>
   <body>
     <div id="launch-screen" aria-hidden="true">
-      <img src="/icons/icon-512.png" alt="" width="160" height="160" />
       <span class="launch-wordmark">CINEROOMS</span>
     </div>
     <div id="root"></div>
