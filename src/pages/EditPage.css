@@ -76,7 +76,9 @@
 .ed-actions { display: grid; gap: 10px; margin-top: 26px; padding-bottom: calc(28px + var(--safe-bottom)); }
 .ed-second { font-size: 12px; }
 
+/* A line of its own wherever it stands: next to a chip it would touch it. */
 .ed-link {
+  display: block;
   align-self: flex-start;
   margin-top: 6px;
   padding: 6px 0;
@@ -212,7 +214,7 @@
 .ed input.ed-range::-moz-range-thumb { width: 26px; height: 26px; border: 0; box-shadow: none; border-radius: 50%; background: var(--pink); }
 .ed-score[data-empty] .ed-num, .ed-score[data-empty] .ed-range,
 .ed-part[data-empty] .ed-num, .ed-part[data-empty] .ed-range { opacity: .4; }
-.ed-ai { margin-top: 16px; }
+.ed-ai { display: flex; margin-top: 12px; }
 
 /* ── Music ── */
 .mp-track {
