@@ -190,13 +190,17 @@ export function pickDraft(server, local, base) {
 
 // ── The rest of the page ──
 
-/** The cover choices: the catalogue's stills as full addresses, with the current one first when it is not among them. */
-export function backdropChoices(review, current, imageUrl) {
+/**
+ * The cover choices: the catalogue's stills as full addresses, with any cover from
+ * elsewhere in front. `others` holds every cover this visit has had (the stored one, an
+ * upload), so picking "automatic" does not take away the way back to it.
+ */
+export function backdropChoices(review, others, imageUrl) {
   const stills = (Array.isArray(review?.movie?.backdrops) ? review.movie.backdrops : [])
     .filter((path) => typeof path === 'string' && path)
     .map((path) => imageUrl(path));
-  const all = current && !stills.includes(current) ? [current, ...stills] : stills;
-  return [...new Set(all)];
+  const extra = (Array.isArray(others) ? others : [others]).filter((url) => typeof url === 'string' && url && !stills.includes(url));
+  return [...new Set([...extra, ...stills])];
 }
 
 /** One watch as the list prints it: its id, its day, and the episodes when it has them. */

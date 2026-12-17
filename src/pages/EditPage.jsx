@@ -216,7 +216,10 @@ function Cover({ review, value, onChange }) {
   const { t } = useLanguage();
   const [uploading, setUploading] = useState(false);
   const [failed, setFailed] = useState(false);
-  const choices = backdropChoices(review, value, (path) => tmdb(path, 1280));
+  // Every cover this visit has had stays on offer, so "automatic" can be undone.
+  const [seen, setSeen] = useState(() => [value, review.custom_backdrop_url].filter(Boolean));
+  if (value && !seen.includes(value)) setSeen([...seen, value]);
+  const choices = backdropChoices(review, seen, (path) => tmdb(path, 1280));
 
   const upload = async (event) => {
     const file = event.target.files?.[0];

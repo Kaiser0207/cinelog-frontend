@@ -171,6 +171,9 @@ test('cover choices: the stills, with a cover from elsewhere kept in front', () 
   assert.deepEqual(backdropChoices(FILM, 'https://img/b.jpg', url), ['https://img/a.jpg', 'https://img/b.jpg']);
   assert.deepEqual(backdropChoices(FILM, 'https://up/x.webp', url), ['https://up/x.webp', 'https://img/a.jpg', 'https://img/b.jpg']);
   assert.deepEqual(backdropChoices(LOGGED, '', url), []);
+  // Every cover seen this visit stays on offer, so "automatic" can be undone.
+  assert.deepEqual(backdropChoices(LOGGED, ['https://up/x.webp', 'https://up/y.webp', '', null], url), ['https://up/x.webp', 'https://up/y.webp']);
+  assert.deepEqual(backdropChoices(FILM, ['https://img/a.jpg', 'https://up/x.webp'], url), ['https://up/x.webp', 'https://img/a.jpg', 'https://img/b.jpg']);
 });
 
 test('watches are listed newest first with their episodes', () => {
