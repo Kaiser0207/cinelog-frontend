@@ -14,6 +14,9 @@
 html {
   background: var(--paper);
   -webkit-text-size-adjust: 100%;
+  /* A tap is a tap at once: the browser does not hold it back to see whether a second
+     one follows to zoom. Pinch and scroll are untouched. */
+  touch-action: manipulation;
 }
 
 body {

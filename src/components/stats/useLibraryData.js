@@ -12,6 +12,27 @@ function answersFor(items) {
   return answers.get(items);
 }
 
+// Questions on their way, so the page that asks one already being asked waits for
+// that answer instead of sending the question again.
+const asking = new Map();
+
+function ask(items, key) {
+  if (asking.has(key)) return asking.get(key);
+  const pending = apiGet(key).then((data) => {
+    answersFor(items).set(key, data ?? null);
+    return data;
+  });
+  asking.set(key, pending);
+  pending.catch(() => {}).finally(() => asking.delete(key));
+  return pending;
+}
+
+/** Ask ahead of time, quietly: the page that needs the answer later finds it waiting. */
+export function warmLibraryData(items, path, params) {
+  const key = apiUrl(path, params);
+  if (!answersFor(items).has(key)) ask(items, key).catch(() => {});
+}
+
 /**
  * A public GET whose answer is derived from the library (/api/stats, /api/stats/wrap).
  *
@@ -34,18 +55,14 @@ export function useLibraryData(path, params) {
 
   useEffect(() => {
     if (!key || answersFor(items).has(key)) return undefined;
-    const controller = new AbortController();
+    // The request is shared with anyone else asking the same thing (see warmLibraryData),
+    // so leaving the page does not abort it; this page just stops listening.
+    let listening = true;
     setState({ key, status: 'loading', error: null });
-    apiGet(key, { signal: controller.signal })
-      .then((data) => {
-        answersFor(items).set(key, data ?? null);
-        setState({ key, status: 'ready', error: null });
-      })
-      .catch((error) => {
-        if (error?.name === 'AbortError') return;
-        setState({ key, status: 'error', error });
-      });
-    return () => controller.abort();
+    ask(items, key)
+      .then(() => { if (listening) setState({ key, status: 'ready', error: null }); })
+      .catch((error) => { if (listening) setState({ key, status: 'error', error }); });
+    return () => { listening = false; };
   }, [key, items, attempt]);
 
   const retry = () => setAttempt((n) => n + 1);

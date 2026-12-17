@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { apiGet, apiSend } from '../api/client.js';
+import { apiSend } from '../api/client.js';
+import { inboxSnapshot, keepInbox, readInbox } from '../api/inbox.js';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -183,19 +184,25 @@ function InboxCard({ item, busy, onStatus, onRemove }) {
 function Inbox() {
   const { t } = useLanguage();
   const { addToast } = useToast();
-  const [state, setState] = useState({ status: 'loading', items: [], error: null });
+  // Opens on what the inbox held last time (the menu also reads it ahead), then catches up.
+  const [state, setState] = useState(() => {
+    const held = inboxSnapshot();
+    return held ? { status: 'ready', items: held, error: null } : { status: 'loading', items: [], error: null };
+  });
   const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (state.status === 'ready') keepInbox(state.items);
+  }, [state]);
   const [pile, setPile] = useState(null);
   const [busyIds, setBusyIds] = useState(() => new Set());
 
   useEffect(() => {
-    const controller = new AbortController();
-    apiGet('/api/suggestions', { admin: true, signal: controller.signal })
-      .then((items) => setState({ status: 'ready', items: Array.isArray(items) ? items : [], error: null }))
-      .catch((error) => {
-        if (error?.name !== 'AbortError') setState({ status: 'error', items: [], error });
-      });
-    return () => controller.abort();
+    let listening = true;
+    readInbox()
+      .then((items) => { if (listening) setState({ status: 'ready', items, error: null }); })
+      // A list already on screen stays; only an empty page turns into the failure message.
+      .catch((error) => { if (listening) setState((current) => (current.status === 'ready' ? current : { status: 'error', items: [], error })); });
+    return () => { listening = false; };
   }, [attempt]);
 
   const retry = () => {

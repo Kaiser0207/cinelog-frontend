@@ -10,6 +10,9 @@ import { envelope, filmIdOfPath } from './schedule.js';
  *
  *   const { playing, muted, hasTrack, start, stop, toggleMute, prime } = useFilmAudio(reviewId, preview);
  *
+ * - The clip is fetched and decoded as soon as the page knows its address, so the tap
+ *   that starts it is answered with sound and not with a download.
+ *
  * - start() must run inside the visitor's own tap handler, or the browser blocks it. A
  *   page that wants to start once its data has arrived calls prime() in the tap that led
  *   there; taps on in-site links to a film with music are primed here already.
@@ -236,6 +239,13 @@ export function FilmAudioProvider({ children }) {
     run(ctx, session, id, preview);
   }, [prime, stop, setPlaying, run]);
 
+  /** Fetch and decode a film's clip ahead of the tap that will play it. */
+  const preload = useCallback((id, preview) => {
+    if (id == null || !preview?.url || mutedRef.current) return;
+    const ctx = prime();
+    if (ctx) clip(ctx, freshRef.current.get(id) || preview.url).catch(() => {});
+  }, [prime, clip]);
+
   const toggleMute = useCallback(() => {
     const next = !mutedRef.current;
     mutedRef.current = next;
@@ -298,8 +308,8 @@ export function FilmAudioProvider({ children }) {
   }, []);
 
   const value = useMemo(
-    () => ({ muted, playingId, start, stop, toggleMute, prime }),
-    [muted, playingId, start, stop, toggleMute, prime],
+    () => ({ muted, playingId, start, stop, toggleMute, prime, preload }),
+    [muted, playingId, start, stop, toggleMute, prime, preload],
   );
   return <FilmAudioContext.Provider value={value}>{children}</FilmAudioContext.Provider>;
 }
@@ -307,8 +317,11 @@ export function FilmAudioProvider({ children }) {
 export function useFilmAudio(reviewId, preview) {
   const context = useContext(FilmAudioContext);
   if (!context) throw new Error('useFilmAudio must be used within a FilmAudioProvider');
-  const { muted, playingId, start, stop, toggleMute, prime } = context;
+  const { muted, playingId, start, stop, toggleMute, prime, preload } = context;
   const hasTrack = Boolean(preview?.url);
+  useEffect(() => {
+    if (hasTrack) preload(reviewId, preview);
+  }, [hasTrack, preload, reviewId, preview]);
   return {
     playing: hasTrack && reviewId != null && playingId === reviewId,
     muted,

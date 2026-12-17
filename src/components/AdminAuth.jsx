@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import { SESSION_REJECTED } from '../api/client.js';
+import { forgetInbox } from '../api/inbox.js';
 import { DeviceDialog, LoginDialog } from './admin/AuthDialogs.jsx';
 
 const AdminContext = createContext(null);
@@ -64,6 +65,7 @@ export function AdminProvider({ children }) {
   const logout = useCallback(() => {
     setPassword('');
     setIsAdmin(false);
+    forgetInbox();
     localStorage.removeItem(TOKEN_KEY);
   }, []);
 

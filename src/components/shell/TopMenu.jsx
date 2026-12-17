@@ -9,6 +9,7 @@ import { downloadBackup } from '../../utils/exportBackup.js';
 import Pill from '../shared/Pill.jsx';
 import Seg from '../shared/Seg.jsx';
 import { useAdminLongPress } from './adminEntry.js';
+import { warmInbox } from '../../api/inbox.js';
 
 const CLOSE_MS = 160;
 
@@ -71,6 +72,8 @@ export default function TopMenu() {
   useDialogA11y({ open: state === 'open', containerRef: panelRef, onClose: close });
 
   const open = () => {
+    // The owner's inbox is the first item: have it read by the time it is tapped.
+    if (isAdmin) warmInbox();
     openedAt.current = pathname;
     window.clearTimeout(timer.current);
     setState('open');

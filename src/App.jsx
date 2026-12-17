@@ -3,7 +3,7 @@ import { BrowserRouter, Routes, Route } from 'react-router';
 import { ToastProvider } from './components/Toast';
 import { AdminProvider } from './components/AdminAuth';
 import { LanguageProvider } from './i18n/index.jsx';
-import { LibraryProvider } from './api/library.jsx';
+import { LibraryProvider, useLibrary } from './api/library.jsx';
 import { FilmAudioProvider } from './audio/FilmAudio.jsx';
 import InstallPrompt from './components/InstallPrompt';
 import RouteMetadata from './components/RouteMetadata';
@@ -11,6 +11,7 @@ import Shell from './components/shell/Shell.jsx';
 import PageTransition from './components/shell/PageTransition.jsx';
 import LibraryGate from './components/shell/LibraryGate.jsx';
 import { Loading } from './components/shared/StateViews.jsx';
+import { warmLibraryData } from './components/stats/useLibraryData.js';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -56,20 +57,40 @@ const DataPage = page(() => import('./pages/DataPage'));
 // The component gallery exists only in development; the production build drops it.
 const DevKitPage = import.meta.env.DEV ? lazy(() => import('./pages/DevKitPage')) : null;
 
-// One tap away from home: fetch these chunks once the browser is idle, so the page is
-// already there when the transition slides it in.
-const WARM = [DiaryPage, SearchPage, StatsPage, CasePage, ReviewPage];
+// Fetched once the browser is idle, so a page is already there when the transition
+// slides it in: first the ones a tap away from home, a moment later all the others
+// (together they are smaller than one poster).
+const WARM_FIRST = [DiaryPage, SearchPage, StatsPage, CasePage, ReviewPage];
+const WARM_NEXT = [SuggestionsPage, AboutPage, WrapPage, SharePage, AddPage, EditPage, DataPage];
+
+function whenIdle(run, timeout) {
+  if (typeof window.requestIdleCallback === 'function') {
+    const id = window.requestIdleCallback(run, { timeout });
+    return () => window.cancelIdleCallback(id);
+  }
+  const id = window.setTimeout(run, timeout / 2);
+  return () => window.clearTimeout(id);
+}
 
 function useWarmChunks() {
+  const { items, status } = useLibrary();
   useEffect(() => {
-    const warm = () => WARM.forEach((Page) => { Page.preload().catch(() => {}); });
-    if (typeof window.requestIdleCallback === 'function') {
-      const id = window.requestIdleCallback(warm, { timeout: 4000 });
-      return () => window.cancelIdleCallback(id);
-    }
-    const id = window.setTimeout(warm, 2000);
-    return () => window.clearTimeout(id);
+    const warm = (pages) => pages.forEach((Page) => { Page.preload().catch(() => {}); });
+    let cancelNext = () => {};
+    const cancelFirst = whenIdle(() => {
+      warm(WARM_FIRST);
+      cancelNext = whenIdle(() => warm(WARM_NEXT), 6000);
+    }, 4000);
+    return () => {
+      cancelFirst();
+      cancelNext();
+    };
   }, []);
+  // The statistics tab asks the server for its numbers; asked for ahead, it opens at once.
+  useEffect(() => {
+    if (status !== 'ready' || !items.length) return undefined;
+    return whenIdle(() => warmLibraryData(items, '/api/stats', { year: 'all' }), 5000);
+  }, [status, items]);
 }
 
 function Pages() {
