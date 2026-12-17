@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLanguage } from '../../i18n/index.jsx';
+import { lastEpisode } from '../../lib/episodes.js';
 import { tmdb } from '../../lib/img.js';
 import { prefersReducedMotion } from '../../lib/motion.js';
 import { formatScore } from '../../lib/score.js';
@@ -116,6 +117,7 @@ export default function DvdCase({ item, pose, overview, note, spinning = false, 
   const zoomed = shown === 'zoom';
   const watches = item.watch_dates?.length || 0;
   const lastWatched = watches ? dottedDate(item.watch_dates[watches - 1]) : '';
+  const reached = lastEpisode(item.episodes);
   const poster = tmdb(item.poster_path, 342);
   const still = tmdb(item.backdrop_path, 780) || tmdb(item.poster_path, 500);
   const facts = [
@@ -182,7 +184,7 @@ export default function DvdCase({ item, pose, overview, note, spinning = false, 
                     <div className="dc-foot">
                       <p>
                         {facts ? <span>{facts}</span> : null}
-                        {watches > 0 ? <span>{t('case.backWatched', { n: watches, date: lastWatched })}</span> : null}
+                        {watches > 0 ? <span>{reached ? t('case.backReached', { ...reached, date: lastWatched }) : t('case.backWatched', { n: watches, date: lastWatched })}</span> : null}
                         <span>{t('case.backCatalog', { no: catalogNo(item) })}</span>
                       </p>
                       <span className="dc-barcode" aria-hidden="true" />

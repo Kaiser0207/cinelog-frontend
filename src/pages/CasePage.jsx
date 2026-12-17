@@ -8,6 +8,7 @@ import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useLanguage } from '../i18n/index.jsx';
 import { cssVars } from '../lib/colors.js';
 import { formatDay } from '../lib/dates.js';
+import { lastEpisode } from '../lib/episodes.js';
 import { genreNames } from '../lib/genres.js';
 import { tmdb } from '../lib/img.js';
 import { formatScore } from '../lib/score.js';
@@ -108,6 +109,8 @@ function CaseView({ item }) {
   const other = secondaryTitle(item, lang);
   const watches = item.watch_dates?.length || 0;
   const lastWatched = watches ? item.watch_dates[watches - 1] : '';
+  // A series says how far it has got, not how many days it was watched on.
+  const reached = lastEpisode(item.episodes);
   const score = formatScore(item.total_score);
 
   usePageMetadata({
@@ -185,7 +188,7 @@ function CaseView({ item }) {
   const facts = [
     item.runtime ? t('case.runtime', { n: item.runtime }) : '',
     item.directors?.length ? t('case.directedBy', { names: item.directors.slice(0, 2).join('、') }) : '',
-    watches > 1 ? t('case.lastWatched', { date: dottedDate(lastWatched) }) : '',
+    watches > 1 || reached ? t('case.lastWatched', { date: dottedDate(lastWatched) }) : '',
   ].filter(Boolean);
   const musicAction = !audio.playing ? t('case.musicPlay') : audio.muted ? t('case.musicUnmute') : t('case.musicMute');
   const showBars = state === 'open' && rows.length > 0;
@@ -235,7 +238,7 @@ function CaseView({ item }) {
         ) : (
           <>
             <p className="cr-mono">
-              {[genreNames(item.genres, lang).join('・'), watches > 1 ? t('case.watchedTimes', { n: watches }) : formatDay(lastWatched, lang)].filter(Boolean).join(GAP)}
+              {[genreNames(item.genres, lang).join('・'), reached ? t('case.reached', reached) : watches > 1 ? t('case.watchedTimes', { n: watches }) : formatDay(lastWatched, lang)].filter(Boolean).join(GAP)}
             </p>
             <FilmTitle item={item} as="h1" fit max={3} className="cs-title" />
             {other ? <p className="cs-other">{other}</p> : null}

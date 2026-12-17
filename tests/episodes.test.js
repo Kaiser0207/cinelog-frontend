@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { episodeLine, episodesOn, formatEpisodeRun, formatEpisodes } from '../src/lib/episodes.js';
+import { episodeLine, episodesOn, formatEpisodeRun, formatEpisodes, lastEpisode } from '../src/lib/episodes.js';
 
 const series = {
   id: 44,
@@ -75,4 +75,12 @@ test('nothing to say gives an empty string, never "undefined"', () => {
   assert.equal(episodeLine({ id: 1, watch_dates: ['2026-12-16'] }, '2026-12-16', 'en'), '');
   assert.equal(formatEpisodes(null), '');
   assert.equal(formatEpisodes([{ season: 1, from: 0, to: 0 }, null]), '');
+});
+
+test('the furthest point is the highest episode of the highest season; specials do not count', () => {
+  assert.deepEqual(lastEpisode(series.episodes), { season: 2, episode: 1 });
+  assert.deepEqual(lastEpisode(series.episodes.slice(0, 2)), { season: 1, episode: 9 });
+  assert.deepEqual(lastEpisode([{ season: 1, from: 1, to: 4 }, { season: 2, from: 1, to: 2 }, { season: 0, from: 1, to: 3 }]), { season: 2, episode: 2 });
+  assert.equal(lastEpisode([null, { season: 0, from: 1, to: 1 }]), null);
+  assert.equal(lastEpisode(undefined), null);
 });

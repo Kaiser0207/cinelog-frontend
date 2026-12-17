@@ -1,5 +1,9 @@
 // Quick log, minus the screen: which day, what gets sent, where to go afterwards.
 
+import { lastEpisode } from '../../lib/episodes.js';
+
+export { lastEpisode };
+
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** YYYY-MM-DD moved by whole days; '' when the input is not a real calendar day. */
@@ -58,18 +62,6 @@ export function watchedEpisodes(episodes, season) {
     for (let number = run.from; number <= run.to; number += 1) seen.add(number);
   }
   return seen;
-}
-
-/** The furthest point reached: the highest season with anything logged, and its highest episode. */
-export function lastEpisode(episodes) {
-  let last = null;
-  for (const run of episodes || []) {
-    if (run.season === 0) continue;
-    if (!last || run.season > last.season || (run.season === last.season && run.to > last.episode)) {
-      last = { season: run.season, episode: run.to };
-    }
-  }
-  return last;
 }
 
 /**

@@ -57,3 +57,18 @@ export function formatEpisodes(entries, lang = 'zh') {
 export function episodeLine(item, date, lang = 'zh') {
   return formatEpisodes(episodesOn(item, date), lang);
 }
+
+/**
+ * The furthest point reached in a series: the highest season with anything logged and
+ * its highest episode, as { season, episode }. Specials do not count; null when nothing does.
+ */
+export function lastEpisode(episodes) {
+  let last = null;
+  for (const run of episodes || []) {
+    if (!run || run.season === 0) continue;
+    if (!last || run.season > last.season || (run.season === last.season && run.to > last.episode)) {
+      last = { season: run.season, episode: run.to };
+    }
+  }
+  return last;
+}
