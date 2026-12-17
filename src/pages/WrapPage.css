@@ -1,0 +1,342 @@
+/* The year in review: full screen, no tab bar. One dark ground for every card, one
+   accent colour per card (--a), a soft backdrop in a corner (components/wrap/SoftGlow). */
+.wp {
+  --acc: var(--paper);
+  --accfg: var(--ink);
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--ink-soft);
+  color: var(--paper);
+}
+
+/* ── Progress and close ── */
+.wp-prog {
+  position: absolute;
+  top: calc(18px + var(--safe-top));
+  right: 20px;
+  left: 20px;
+  z-index: 5;
+  display: flex;
+  gap: 5px;
+  pointer-events: none;
+}
+.wp-prog i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: #ffffff33;
+}
+.wp-prog i[data-on] { background: var(--paper); }
+.wp-close {
+  position: absolute;
+  top: calc(34px + var(--safe-top));
+  right: 16px;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.wp-close svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.wp-close:active { transform: scale(.92); }
+.wp-close:focus-visible { outline: 2px solid var(--pink); outline-offset: 3px; }
+
+/* ── The strip of cards ── */
+.wp-strip {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.wp-strip::-webkit-scrollbar { display: none; }
+.wp-card {
+  position: relative;
+  isolation: isolate;
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(92px + var(--safe-top)) 20px calc(60px + var(--safe-bottom));
+  overflow: hidden;
+  background: var(--ink-soft);
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* Film grain over the backdrop: one small noise tile, repeated. */
+.wp-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: overlay;
+  opacity: .5;
+  pointer-events: none;
+}
+
+/* ── Entrance: each line rises in once, the first time its card is on screen ── */
+.wp-rise {
+  position: relative;
+  z-index: 2;
+}
+/* Every line is positioned, so they stack in reading order: the poster's shadow falls
+   behind the title under it, not across it. */
+.wp-rise > * { position: relative; }
+.wp-card:not([data-seen]) .wp-rise > * { opacity: 0; }
+.wp-card[data-seen] .wp-rise > * { animation: wp-rise .55s var(--ease-out) backwards; }
+.wp-card[data-seen] .wp-rise > :nth-child(2) { animation-delay: .07s; }
+.wp-card[data-seen] .wp-rise > :nth-child(3) { animation-delay: .14s; }
+.wp-card[data-seen] .wp-rise > :nth-child(4) { animation-delay: .21s; }
+.wp-card[data-seen] .wp-rise > :nth-child(n+5) { animation-delay: .28s; }
+@keyframes wp-rise {
+  from { opacity: 0; transform: translate3d(0, 18px, 0); }
+}
+
+/* ── Lettering ── */
+.wp-card h1, .wp-word {
+  margin: 14px 0 20px -4px;
+  color: var(--a);
+  font: 900 124px/.8 var(--disp);
+  text-transform: uppercase;
+}
+.wp-card .wp-word {
+  /* The fitted box clips, and the face's own height is more than this line height:
+     the padding keeps the foot of the capitals (and the tail of a Q) inside it, and
+     the margins give the extra space back. */
+  margin: 6px 0 calc(20px - .07em) -4px;
+  padding-bottom: .15em;
+  letter-spacing: 0;
+  line-height: .94;
+  /* A genre is a word or two: it shrinks to fit, it is never cut in the middle. */
+  overflow-wrap: normal;
+}
+/* Han glyphs need a taller line than the Latin capitals; the margins give that back. */
+.wp-card .wp-word[data-cjk] {
+  margin: 0 0 0 -6px;
+  padding-bottom: .08em;
+  line-height: 1.05;
+}
+.wp-card p:not(.cr-mono) {
+  max-width: 20em;
+  font: 500 15px/1.6 var(--cjk);
+}
+.wp-card p.wp-big {
+  margin-bottom: 14px;
+  font: 700 27px/1.15 var(--cjk);
+}
+.wp-card p.wp-big-lead { margin-top: 14px; }
+.wp-big > span { display: block; }
+.wp-big > .wp-big-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+.wp-num {
+  position: relative;
+  display: inline-block;
+  color: var(--a);
+  font: 900 124px/.84 var(--disp);
+  white-space: nowrap;
+}
+.wp-card h1 .wp-num { font: inherit; }
+/* The final figure holds the room; the counting one is laid over it. */
+.wp-num-room { visibility: hidden; }
+.wp-num-live {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+/* ── Top film ── */
+.wp-top {
+  position: relative;
+  width: 58%;
+  margin-top: 16px;
+}
+.wp-top .cr-poster { box-shadow: 0 18px 34px #0007; }
+.wp-top-stk {
+  position: absolute;
+  right: -26px;
+  bottom: -14px;
+}
+.wp-card .wp-title {
+  margin: 16px 0 4px;
+  font-size: 42px;
+  letter-spacing: 0;
+}
+
+/* ── Poster fan ── */
+.wp-fan {
+  display: flex;
+  margin: 22px 0 0 8px;
+}
+.wp-fan > span {
+  flex: none;
+  width: 27%;
+  margin-left: -9%;
+  box-shadow: -6px 6px 14px #000a;
+  transform: rotate(var(--r, 0deg)) translateY(var(--y, 0px));
+}
+.wp-fan > span:first-child { margin-left: 0; }
+.wp-fan .cr-poster-none { padding: 4px; font-size: 9px; }
+
+/* ── Genre bars ── */
+.wp-bars { --label: 62px; }
+.wp-bars:lang(en) { --label: 112px; }
+.wp-bars > div {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.wp-bars dt {
+  font: 700 13px/1.45 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.wp-bars dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.wp-bars dd > i {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.wp-bars dd > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: var(--a);
+}
+.wp-bars dd > b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Rewatched films ── */
+.wp-rk {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff22;
+  color: inherit;
+  text-decoration: none;
+}
+.wp-rk-poster .cr-poster-none { padding: 2px; font-size: 7px; }
+.wp-card .wp-rk-title {
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.wp-card .wp-rk-title[data-cjk] { line-height: 1.15; }
+.wp-rk > b {
+  color: var(--a);
+  font: 900 30px/1 var(--disp);
+  white-space: nowrap;
+}
+
+/* ── Score columns ── */
+.wp-cols {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 150px;
+  margin-top: 18px;
+}
+.wp-cols > div {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+}
+.wp-cols b { font: 900 20px/1 var(--disp); }
+.wp-cols i {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 7px 7px 0 0;
+  background: var(--a);
+}
+
+/* ── Share ── */
+.wp-card .wp-share {
+  margin-top: 26px;
+  padding: 7px 12px;
+  color: var(--a);
+  font-family: var(--cjk);
+  font-weight: 700;
+  cursor: pointer;
+}
+.wp-share svg {
+  width: 12px;
+  height: 12px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── A year with nothing in it; loading; failure ── */
+.wp-none {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: calc(92px + var(--safe-top)) 20px calc(60px + var(--safe-bottom));
+}
+.wp-none h1 {
+  margin: 14px 0 20px -4px;
+  color: #f6f5f155;
+  font: 900 124px/.8 var(--disp);
+}
+.wp-none h2 { font: 900 30px/1.1 var(--disp); }
+.wp-none > p:not(.cr-mono) {
+  max-width: 20em;
+  margin: 8px 0 22px;
+  font: 500 15px/1.6 var(--cjk);
+}
+.wp-none .cr-cta {
+  width: auto;
+  min-width: 180px;
+  text-decoration: none;
+}
+.wp-state {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No rise: the lines only fade in. */
+  .wp-card[data-seen] .wp-rise > * {
+    animation-name: cr-fade;
+    animation-duration: var(--dur-fade) !important;
+    animation-delay: 0s !important;
+  }
+  .wp-close:active { transform: none; }
+}

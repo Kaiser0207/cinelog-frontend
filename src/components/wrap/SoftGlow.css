@@ -1,0 +1,52 @@
+/* The soft-focus backdrop of the year in review. The blur is a static filter: it is
+   painted once, and only transform and opacity ever change.
+
+   It is painted at half size and scaled up 2x. A blur costs by the pixel, and a soft
+   gradient looks the same enlarged, so each backdrop is a quarter of the work to
+   build: at full size (760px, blur 26px) building one while a card was arriving
+   dropped frames. will-change keeps the browser from repainting it at the larger
+   scale. The positions below place the 380px box so that, once doubled about its
+   centre, it sits exactly where the 760px one did. */
+.cr-glow {
+  position: absolute;
+  z-index: 1;
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: repeating-radial-gradient(ellipse 60% 40% at 46% 54%, #f2f6ff 0 5%, #a9b4ff 13%, #ffb3de 23%, #ff8f7a 30%, #2b3ff2 40%, #141416 50%, #141416 54%, #ffb3de 62%, #a9b4ff 70%, #f2f6ff 76%);
+  filter: blur(13px) saturate(1.2);
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(1.6) rotate(-24deg);
+  transition: transform 1.6s cubic-bezier(.2, .8, .2, 1), opacity .9s linear;
+  will-change: transform;
+}
+.cr-glow[data-lit] { opacity: .95; }
+
+/* Three corners for the cards, so two cards in a row never look the same. */
+.cr-glow[data-place="a"] { right: -240px; bottom: -210px; }
+.cr-glow[data-place="b"] { bottom: -280px; left: -290px; }
+.cr-glow[data-place="c"] { right: -300px; bottom: -220px; }
+.cr-glow[data-place="a"][data-lit] { transform: scale(2) rotate(-12deg); }
+.cr-glow[data-place="b"][data-lit] { transform: scale(2) rotate(18deg); }
+.cr-glow[data-place="c"][data-lit] { transform: scale(2.2) rotate(-34deg); }
+
+/* The entry card: smaller, in the right half, always lit, nothing to animate. */
+.cr-glow[data-place="entry"] {
+  top: 100px;
+  right: -190px;
+  width: 280px;
+  height: 280px;
+  filter: blur(11px) saturate(1.2);
+  opacity: 1;
+  transform: scale(2) rotate(-14deg);
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* No swing: the bands are already in place and only fade in. */
+  .cr-glow { transition: opacity .2s linear !important; }
+  .cr-glow[data-place="a"] { transform: scale(2) rotate(-12deg); }
+  .cr-glow[data-place="b"] { transform: scale(2) rotate(18deg); }
+  .cr-glow[data-place="c"] { transform: scale(2.2) rotate(-34deg); }
+}

@@ -1,0 +1,277 @@
+/* Stats: a row of years, the year-in-review entry card, then one colour block per
+   chart: pink average, ink score spread, cobalt months, paper genres, ink people. */
+.st {
+  --acc: var(--pink);
+  --accfg: var(--ink);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--ink);
+  color: var(--paper);
+}
+.st-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.st-body[data-stale] { opacity: .55; }
+.st-state { flex: 1; min-height: 50dvh; }
+/* Holds the ink ground under the average until the charts are built. */
+.st-hold { flex: 1; }
+
+/* ── Years: plain text, the selected one larger and pink ── */
+.st-years {
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+  padding: calc(16px + var(--safe-top)) var(--gutter) 2px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+.st-years::-webkit-scrollbar { display: none; }
+.st-years button {
+  flex: none;
+  padding: 4px 0;
+  color: inherit;
+  font: 900 22px/1.1 var(--disp);
+  opacity: .38;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.st-years button[aria-pressed="true"] {
+  color: var(--pink);
+  font-size: 34px;
+  opacity: 1;
+}
+.st-years button:focus-visible { outline-offset: 2px; opacity: 1; }
+
+/* ── Entry card to the year in review ── */
+.st-entry {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 12px;
+  padding: 16px 18px 18px;
+  overflow: hidden;
+  background: var(--ink-soft);
+  color: var(--paper);
+  text-decoration: none;
+}
+.st-entry > :not(.cr-glow) {
+  position: relative;
+  z-index: 2;
+}
+.st-entry > b {
+  margin: 14px 0 0 -3px;
+  padding-bottom: 4px;
+  color: var(--pink);
+  font: 900 104px/.84 var(--disp);
+}
+.st-entry-go {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  /* The button sits a fixed 22px under the year, never on top of it. */
+  margin-top: 22px;
+  padding: 9px 16px;
+  border-radius: var(--r-pill);
+  background: var(--paper);
+  color: var(--ink);
+  font: 700 14px/1.5 var(--cjk);
+}
+.st-entry-go svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.st-entry:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+
+/* ── Blocks ── */
+.st-blk { padding: 26px 18px 30px; }
+.st-blk:last-child {
+  flex: 1;
+  padding-bottom: calc(38px + var(--tabbar-space));
+}
+.st-pink { background: var(--pink); color: var(--ink); }
+.st-ink { background: var(--ink); color: var(--paper); }
+.st-cobalt { background: var(--cobalt); color: var(--paper); }
+.st-paper { background: var(--paper); color: var(--ink); }
+.st-blk h1 {
+  margin: 10px 0 14px -6px;
+  font: 900 min(168px, 43vw)/.78 var(--disp);
+}
+.st-blk h2 { font: 900 30px/1.1 var(--disp); }
+.st-blk h2.st-gap { margin-top: 34px; }
+.st-blk > p:not(.cr-mono) { font: 500 15px/1.6 var(--cjk); }
+.st-blk > p.st-sub {
+  margin: 5px 0 16px;
+  font: 400 12px/1.5 var(--cjk);
+  opacity: .6;
+}
+
+/* ── Bars grow in once, the first time their chart is on screen ── */
+.st-grow-y {
+  transform: scaleY(0);
+  transform-origin: 50% 100%;
+}
+.st-grow-x {
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+}
+[data-shown] .st-grow-y,
+[data-shown] .st-grow-x {
+  transform: none;
+  transition: transform .7s var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 40ms);
+}
+
+/* ── Score spread ── */
+.st-spread {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: end;
+  gap: 5px;
+}
+.st-spread-col > b {
+  display: block;
+  margin-top: 7px;
+  color: var(--pink);
+  font: 900 28px/1 var(--disp);
+}
+.st-spread-col > .cr-mono {
+  display: block;
+  margin-top: 4px;
+  white-space: nowrap;
+}
+.st-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 2px;
+}
+.st-cell {
+  display: block;
+  height: var(--cell, 33px);
+  overflow: hidden;
+  background: var(--c);
+}
+.st-cell .cr-poster {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.st-cell:focus-visible { outline: 2px solid var(--pink); outline-offset: -2px; }
+
+/* ── Months ── */
+.st-months {
+  display: flex;
+  align-items: flex-end;
+  min-height: 170px;
+  /* The 4px between bars is padding inside each column, so the whole width is tappable. */
+  margin: 18px -2px 0;
+}
+.st-month {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 0;
+  padding: 0 2px;
+  color: inherit;
+  text-decoration: none;
+}
+.st-month > b { font: 900 20px/1 var(--disp); }
+.st-month > i {
+  width: 100%;
+  min-height: 2px;
+  border-radius: 7px 7px 0 0;
+  background: var(--pink);
+}
+a.st-month:focus-visible { outline-offset: 2px; }
+
+/* ── Horizontal bars ── */
+.st-bars {
+  --label: 62px;
+  margin-top: 6px;
+}
+.st-bars:lang(en) { --label: 112px; }
+.st-bars[data-wide] { --label: 128px; }
+.st-bars > div {
+  display: grid;
+  grid-template-columns: var(--label) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+}
+.st-bars dt {
+  font: 700 13px/1.45 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.st-bars dd {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.st-bars dd > i {
+  display: block;
+  height: 10px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.st-bars dd > i > i {
+  display: block;
+  height: 100%;
+  border-radius: 9px;
+  background: currentColor;
+}
+.st-ink .st-bars dd > i > i { background: var(--pink); }
+.st-bars dd > b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* ── Most rewatched ── */
+.st-rewatch { margin-top: 8px; }
+.st-rk {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid #ffffff22;
+  color: inherit;
+  text-decoration: none;
+}
+.st-rk-poster .cr-poster-none { padding: 2px; font-size: 7px; }
+.st-rk-title {
+  font-size: 22px;
+  line-height: 1;
+  letter-spacing: 0;
+}
+.st-rk-title[data-cjk] { line-height: 1.15; }
+.st-rk > b {
+  color: var(--pink);
+  font: 900 30px/1 var(--disp);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-grow-y, .st-grow-x {
+    transform: none !important;
+    transition: none !important;
+  }
+  /* The global reduced-motion rule gives every element a near-zero transition on all
+     properties. These two change size on purpose (the selected year, the last block's
+     room for the tab bar) and must simply jump. */
+  .st-years button, .st-blk { transition: none !important; }
+}
