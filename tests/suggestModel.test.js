@@ -49,7 +49,7 @@ test('a timestamp late in the UTC day is already tomorrow in Taipei', () => {
 });
 
 test('log-it leads to the quick log with the film chosen, or with the title to search', () => {
-  assert.equal(logLink({ tmdb_id: 94605, media_type: 'tv', title: '奧術' }), '/add?tmdb=94605&type=tv');
+  assert.equal(logLink({ tmdb_id: 94605, media_type: 'tv', title: 'Arcane' }), '/add?tmdb=94605&type=tv&q=Arcane');
   assert.equal(logLink({ tmdb_id: null, media_type: 'movie', title: 'A & B' }), '/add?q=A+%26+B');
 });
 

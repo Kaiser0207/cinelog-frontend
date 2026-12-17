@@ -49,9 +49,9 @@ export function logLink(item) {
   if (item.tmdb_id) {
     params.set('tmdb', String(item.tmdb_id));
     params.set('type', item.media_type === 'tv' ? 'tv' : 'movie');
-  } else {
-    params.set('q', item.title);
   }
+  // The title goes along either way: it is the search to fall back on.
+  if (item.title) params.set('q', item.title);
   return `/add?${params}`;
 }
 
