@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, useLocation, useParams, useSearchParams } from 'react-router';
 import { apiGet } from '../api/client.js';
 import { useLibrary } from '../api/library.jsx';
 import { useFilmAudio } from '../audio/FilmAudio.jsx';
@@ -13,6 +13,7 @@ import { genreNames } from '../lib/genres.js';
 import { tmdb } from '../lib/img.js';
 import { formatScore } from '../lib/score.js';
 import { catalogNo, displayTitle, secondaryTitle } from '../lib/titles.js';
+import { useGoBack } from '../lib/useGoBack.js';
 import DvdCase from '../components/case/DvdCase.jsx';
 import { afterTap, casePose, caseSearch, dottedDate, noteExcerpt, parseCaseState, scoreRows } from '../components/case/caseModel.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
@@ -94,7 +95,6 @@ function ScoreBars({ rows }) {
 function CaseView({ item }) {
   const { t, lang } = useLanguage();
   const { isAdmin } = useAdmin();
-  const navigate = useNavigate();
   const location = useLocation();
   const [params, setParams] = useSearchParams();
   const detail = useReviewDetail(item.id);
@@ -168,15 +168,7 @@ function CaseView({ item }) {
     return () => document.removeEventListener('keydown', onKey);
   }, [zoom, show]);
 
-  const leaving = useRef(false);
-  const goBack = () => {
-    // A second tap while the page fades out must not go back twice.
-    if (leaving.current) return;
-    leaving.current = true;
-    // The router numbers its history entries; 0 means this page was opened directly.
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate('/');
-  };
+  const goBack = useGoBack('/');
   const toggleMusic = () => {
     if (!audio.playing) {
       if (audio.muted) audio.toggleMute();
@@ -276,7 +268,7 @@ function CaseView({ item }) {
           <Cta as={Link} to={`/review/${item.id}`} state={FROM_TAP} onClick={ignoreRepeat}>{t('case.readReview')}</Cta>
         ) : null}
         {isAdmin ? (
-          <Cta as={Link} to={`/edit/${item.id}`} variant={item.has_review ? 'ghost' : 'solid'} onClick={ignoreRepeat}>
+          <Cta as={Link} to={`/edit/${item.id}`} state={{ from: `/case/${item.id}` }} variant={item.has_review ? 'ghost' : 'solid'} onClick={ignoreRepeat}>
             {item.has_review ? t('case.editReview') : t('case.addReview')}
           </Cta>
         ) : null}

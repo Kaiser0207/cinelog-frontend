@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import { adminToken, apiGet, apiSend, apiUrl } from '../api/client.js';
 import { seasonList } from '../components/add/addModel.js';
 import EpisodePicker from '../components/add/EpisodePicker.jsx';
@@ -21,6 +21,7 @@ import { formatDay, taipeiToday } from '../lib/dates.js';
 import { formatEpisodeRun } from '../lib/episodes.js';
 import { tmdb } from '../lib/img.js';
 import { formatScore } from '../lib/score.js';
+import { useGoBack } from '../lib/useGoBack.js';
 import { displayTitle } from '../lib/titles.js';
 import './EditPage.css';
 
@@ -28,19 +29,6 @@ const PART_LABELS = {
   story: 'scoreStory', acting: 'scoreActing', cinematography: 'scoreCinematography', soundtrack: 'scoreSoundtrack', emotion: 'scoreEmotion', pacing: 'scorePacing',
 };
 const AI_MIN_TEXT = 20;
-
-function useGoBack(fallback) {
-  const navigate = useNavigate();
-  const leaving = useRef(false);
-  return () => {
-    // A second tap while the page fades out must not go back twice.
-    if (leaving.current) return;
-    leaving.current = true;
-    // The router numbers its history entries; 0 means this page was opened directly.
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate(fallback);
-  };
-}
 
 function Top({ fallback = '/', status = null }) {
   const { t } = useLanguage();
@@ -339,6 +327,7 @@ function Cover({ review, value, onChange }) {
 function EditForm({ review, base, initial, hadDraft, resumed, onReload, onFeatured }) {
   const { t, lang } = useLanguage();
   const navigate = useNavigate();
+  const cameFrom = useLocation().state?.from;
   const { addToast } = useToast();
   const { reauth } = useAdmin();
   const [form, setForm] = useState(initial);
@@ -381,7 +370,11 @@ function EditForm({ review, base, initial, hadDraft, resumed, onReload, onFeatur
       await apiSend('PUT', `/api/reviews/${review.id}`, buildUpdate(form, base));
       draft.stop();
       addToast(t('edit.published', { title }), 'success');
-      navigate(form.text.trim() ? `/review/${review.id}` : `/case/${review.id}`, { replace: true });
+      const next = form.text.trim() ? `/review/${review.id}` : `/case/${review.id}`;
+      // Opened from that very page: step back onto it. Putting it in this entry's place
+      // would leave the same page twice in a row in the history.
+      if (cameFrom === next && window.history.state?.idx > 0) navigate(-1);
+      else navigate(next, { replace: true });
     } catch (error) {
       setErrorKey(saveErrorKey(error));
       setBusy('');

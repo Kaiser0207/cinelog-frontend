@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useParams } from 'react-router';
 import { useLibrary } from '../api/library.jsx';
 import { useFilmAudio } from '../audio/FilmAudio.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
@@ -13,6 +13,7 @@ import { tmdb } from '../lib/img.js';
 import { arrivedByHistory } from '../lib/arrival.js';
 import { formatScore } from '../lib/score.js';
 import { displayTitle, secondaryTitle } from '../lib/titles.js';
+import { useGoBack } from '../lib/useGoBack.js';
 import { noteExcerpt, scoreRows } from '../components/case/caseModel.js';
 import CastRow from '../components/review/CastRow.jsx';
 import MusicPanel from '../components/review/MusicPanel.jsx';
@@ -73,7 +74,6 @@ function ReviewView({ id }) {
   const { t, lang } = useLanguage();
   const { isAdmin } = useAdmin();
   const { byId } = useLibrary();
-  const navigate = useNavigate();
   const location = useLocation();
   const detail = useReviewDetail(id);
   const known = byId.get(id) || null;
@@ -117,15 +117,7 @@ function ReviewView({ id }) {
   const built = useStages(textStages + AFTER_TEXT);
   const textDone = built >= textStages;
 
-  const leaving = useRef(false);
-  const goBack = () => {
-    // A second tap while the page fades out must not go back twice.
-    if (leaving.current) return;
-    leaving.current = true;
-    // The router numbers its history entries; 0 means this page was opened directly.
-    if (window.history.state?.idx > 0) navigate(-1);
-    else navigate(`/case/${id}`);
-  };
+  const goBack = useGoBack(`/case/${id}`);
   const toggleMusic = () => {
     if (!audio.playing) {
       if (audio.muted) audio.toggleMute();
@@ -233,7 +225,7 @@ function ReviewView({ id }) {
           </dl>
         ) : null}
         {textDone && ready && isAdmin ? (
-          <Cta as={Link} to={`/edit/${id}`} variant={hasText ? 'ghost' : 'solid'} className="rv-edit" onClick={ignoreRepeat}>
+          <Cta as={Link} to={`/edit/${id}`} state={{ from: `/review/${id}` }} variant={hasText ? 'ghost' : 'solid'} className="rv-edit" onClick={ignoreRepeat}>
             {hasText ? t('review.editReview') : t('review.addReview')}
           </Cta>
         ) : null}
