@@ -5,9 +5,21 @@ import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import { adminToken } from './api/client.js';
 import { countsVisit, startCounting } from './lib/visits.js';
+import { perfWanted } from './lib/perfWanted.js';
 
 // --- Count the visit (the host's cookie-less counter; live address only, never the owner) ---
 if (countsVisit(window.location.hostname, Boolean(adminToken()))) startCounting();
+
+// --- The owner's on-screen frame meter: only when switched on (?perf=1, ?perf=0 off) ---
+let meterStore = null;
+try {
+  meterStore = window.localStorage;
+} catch {
+  /* storage is blocked: the meter stays off */
+}
+if (perfWanted(window.location.search, meterStore)) {
+  import('./lib/perfMeter.js').then((meter) => meter.startPerfMeter()).catch(() => {});
+}
 
 // --- Capture the install prompt as early as possible ---
 // Chrome fires `beforeinstallprompt` on its own schedule, often before React

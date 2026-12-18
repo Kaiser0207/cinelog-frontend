@@ -83,6 +83,9 @@ export default {
     exportIntro: '把全部資料下載成一個檔案。動大工程之前先存一份。',
     exportButton: '匯出全部資料',
     exporting: '匯出中…',
+    stepMeter: '流暢度量測',
+    meterIntro: '換頁順不順，要在你自己的手機上量才準。打開後畫面下方會多一塊小字，換幾次頁，把那一塊截圖下來。只有這台裝置看得到，不會傳到任何地方。',
+    meterToggle: '顯示流暢度數字',
   },
   en: {
     title: 'Fill in old data',
@@ -167,5 +170,8 @@ export default {
     exportIntro: 'Download everything as one file. Keep a copy before any big change.',
     exportButton: 'Export all data',
     exporting: 'Exporting…',
+    stepMeter: 'Smoothness meter',
+    meterIntro: 'How smoothly pages change has to be measured on your own phone. Switched on, a small block of figures appears near the bottom; change pages a few times and take a screenshot of it. Only this device sees it, and nothing is sent anywhere.',
+    meterToggle: 'Show the smoothness figures',
   },
 };

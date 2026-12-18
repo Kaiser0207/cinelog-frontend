@@ -11,6 +11,7 @@ import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { Cta } from '../components/shared/Pill.jsx';
 import { useLanguage } from '../i18n/index.jsx';
+import { PERF_KEY } from '../lib/perfWanted.js';
 import { displayTitle } from '../lib/titles.js';
 import { downloadBackup } from '../utils/exportBackup.js';
 import './DataPage.css';
@@ -432,6 +433,37 @@ function Backup() {
   );
 }
 
+/** The owner's frame meter (lib/perfMeter.js): a switch for this device. */
+function Meter() {
+  const { t } = useLanguage();
+  const [on, setOn] = useState(() => {
+    try {
+      return window.localStorage.getItem(PERF_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggle = () => {
+    try {
+      if (on) window.localStorage.removeItem(PERF_KEY);
+      else window.localStorage.setItem(PERF_KEY, '1');
+    } catch {
+      return;
+    }
+    setOn(!on);
+    import('../lib/perfMeter.js').then((meter) => (on ? meter.stopPerfMeter() : meter.startPerfMeter())).catch(() => {});
+  };
+  return (
+    <section className="dt-step">
+      <h2 className="dt-label cr-mono"><span>06</span>{t('data.stepMeter')}</h2>
+      <p className="dt-note">{t('data.meterIntro')}</p>
+      <div className="dt-groups">
+        <button type="button" className="dt-chip" role="checkbox" aria-checked={on} onClick={toggle}>{t('data.meterToggle')}</button>
+      </div>
+    </section>
+  );
+}
+
 function Gate() {
   const { t } = useLanguage();
   const { requireAuth } = useAdmin();
@@ -457,6 +489,7 @@ export default function DataPage() {
       <Drafts />
       <Deleted />
       <Backup />
+      <Meter />
     </main>
   );
 }
