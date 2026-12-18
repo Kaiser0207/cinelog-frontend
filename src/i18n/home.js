@@ -4,7 +4,6 @@
 export default {
   zh: {
     title: '首頁',
-    tagline: '個人觀影日誌：評分、長文影評，還有哪一天看了什麼。',
     recentLabel: '最近看的',
     featuredLabel: '精選',
     showLabel: '上面要列哪一些',
@@ -41,7 +40,6 @@ export default {
   },
   en: {
     title: 'Home',
-    tagline: 'A personal film diary: ratings, long-form reviews, and what was watched on which day.',
     recentLabel: 'Recently watched',
     featuredLabel: 'Featured',
     showLabel: 'Which films to list',

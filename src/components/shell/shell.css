@@ -1,4 +1,4 @@
-/* The frame: phone-width column, desktop side blocks, tab bar, top bar, menu sheet,
+/* The frame: phone-width column, desktop backdrop, tab bar, top bar, menu sheet,
    page transition, footer. */
 
 /* ── Column ── */
@@ -19,18 +19,16 @@
   --tabbar-space: calc(92px + var(--safe-bottom));
 }
 
-/* ── Desktop side blocks ── */
+/* ── Desktop backdrop ── */
 .cr-frame { display: none; }
 @media (min-width: 600px) {
   .cr-frame {
     position: fixed;
     inset: 0;
     z-index: 0;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+    display: block;
+    background: var(--frame);
   }
-  .cr-frame-left { background: var(--frame-left, var(--pink)); }
-  .cr-frame-right { background: var(--frame-right, var(--cobalt)); }
   .cr-col { box-shadow: 0 0 0 1px #0d0d0d14, 0 30px 80px #0d0d0d40; }
 }
 

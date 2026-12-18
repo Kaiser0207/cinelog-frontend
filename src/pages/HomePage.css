@@ -9,15 +9,11 @@
   color: var(--ink);
 }
 .hm-hero-title {
-  margin: 26px 0 16px -4px;
+  margin: 26px 0 0 -4px;
   /* 132px on a 390px screen, and in step with the width below that. */
   font: 900 min(132px, 33.85vw)/.8 var(--disp);
   letter-spacing: -.02em;
   text-transform: uppercase;
-}
-.hm-hero-line {
-  max-width: 19em;
-  font: 500 15px/1.45 var(--cjk);
 }
 .hm-empty { min-height: 46dvh; padding-bottom: 48px; }
 

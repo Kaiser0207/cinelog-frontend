@@ -205,7 +205,6 @@ export default function HomePage() {
       <header className="hm-hero">
         <TopBar />
         <h1 className="hm-hero-title">Cine<br />Rooms</h1>
-        <p className="hm-hero-line">{t('home.tagline')}</p>
       </header>
 
       {items.length === 0 ? (

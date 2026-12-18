@@ -11,6 +11,8 @@
   --periwinkle: #a9b4ff;
   --dim: #8a8a8a;
   --rule: #2a2a2a;
+  /* What a wide window shows either side of the column: pale blue into pale peach. */
+  --frame: linear-gradient(160deg, #cfe3f2, #f4d9c8);
 
   /* One film's colours. The server sends them; lib/colors.js puts them on an element.
      These are the neutral fallbacks for anything drawn outside a film. */
