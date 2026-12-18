@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { apiSend } from '../api/client.js';
 import { inboxSnapshot, keepInbox, readInbox } from '../api/inbox.js';
+import { refreshWatchlist } from '../api/watchlist.js';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
@@ -32,11 +33,12 @@ function SuggestForm() {
   const [picked, setPicked] = useState(null);
   const [note, setNote] = useState('');
   const [name, setName] = useState('');
+  const [share, setShare] = useState(false);
   const [phase, setPhase] = useState('idle');
   const [errorKey, setErrorKey] = useState('');
   const [sentTitle, setSentTitle] = useState('');
 
-  const body = buildSuggestion({ picked, query, note, name });
+  const body = buildSuggestion({ picked, query, note, name, share });
   const sending = phase === 'sending';
 
   const submit = async (event) => {
@@ -127,6 +129,11 @@ function SuggestForm() {
             maxLength={NAME_MAX}
             autoComplete="nickname"
           />
+        </label>
+
+        <label className="sg-check">
+          <input type="checkbox" checked={share} onChange={(event) => setShare(event.target.checked)} />
+          <span>{t('suggestions.shareLabel')}</span>
         </label>
 
         {errorKey ? <p className="sg-error" role="alert">{t(errorKey)}</p> : null}
@@ -224,6 +231,9 @@ function Inbox() {
     try {
       const saved = await apiSend('PATCH', `/api/suggestions/${item.id}`, { status }, { invalidate: false });
       setState((current) => ({ ...current, items: current.items.map((entry) => (entry.id === item.id ? { ...entry, ...saved } : entry)) }));
+      // Adopting a film puts it on the watchlist; taking that back takes it off again.
+      if (status === 'adopted' || item.status === 'adopted') refreshWatchlist();
+      if (status === 'adopted' && item.tmdb_id) addToast(t('want.adopted'), 'success');
     } catch {
       addToast(t('suggestions.actionFailed'), 'error');
     } finally {
@@ -236,6 +246,7 @@ function Inbox() {
     try {
       await apiSend('DELETE', `/api/suggestions/${item.id}`, undefined, { invalidate: false });
       setState((current) => ({ ...current, items: current.items.filter((entry) => entry.id !== item.id) }));
+      if (item.status === 'adopted') refreshWatchlist();
     } catch {
       addToast(t('suggestions.actionFailed'), 'error');
     } finally {

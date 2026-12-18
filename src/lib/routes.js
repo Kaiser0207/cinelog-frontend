@@ -17,6 +17,9 @@ const RULES = [
   [/^\/edit\/[^/]+$/, { tabBar: false }],
   [/^\/suggestions$/, {}],
   [/^\/about$/, {}],
+  [/^\/lists$/, { library: true }],
+  [/^\/lists\/[^/]+\/edit$/, { tabBar: false, library: true }],
+  [/^\/lists\/[^/]+$/, { library: true }],
   [/^\/admin(\/.*)?$/, { tabBar: false }],
   [/^\/dev\/kit$/, { library: true }],
 ];

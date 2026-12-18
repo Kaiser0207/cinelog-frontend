@@ -63,6 +63,32 @@
 textarea.sg-input { min-height: 7.5em; }
 .sg-input::placeholder { color: inherit; opacity: .38; }
 .sg-input:focus-visible { outline: none; border-bottom-color: var(--cobalt); }
+/* The one tick box: agreeing to be named on the watchlist. */
+.sg-check {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font: 500 14px/1.55 var(--cjk);
+  cursor: pointer;
+}
+.sg-check > input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  appearance: none;
+}
+.sg-check > input:checked {
+  background: var(--ink) linear-gradient(var(--ink), var(--ink));
+  box-shadow: inset 0 0 0 3px var(--paper);
+}
+.sg-check > input:focus-visible { outline: 2px solid var(--cobalt); outline-offset: 2px; }
 .sg-hint { margin-top: 8px; font: 400 12px/1.5 var(--cjk); opacity: .62; }
 .sg-form > .sg-hint { margin-top: -14px; }
 .sg-error {

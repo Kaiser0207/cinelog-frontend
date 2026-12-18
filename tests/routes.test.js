@@ -11,7 +11,7 @@ test('the four tabs light their own tab and wait for the library', () => {
 });
 
 test('deeper pages keep the tab bar but light nothing', () => {
-  for (const path of ['/case/43', '/review/43', '/suggestions', '/about', '/nope/at/all']) {
+  for (const path of ['/case/43', '/review/43', '/suggestions', '/about', '/lists', '/lists/3', '/nope/at/all']) {
     const meta = routeMeta(path);
     assert.equal(meta.tab, null, path);
     assert.equal(meta.tabBar, true, path);
@@ -25,7 +25,7 @@ test('the add page lights the plus', () => {
 });
 
 test('full-screen pages hide the tab bar', () => {
-  for (const path of ['/wrap/2026', '/review/43/share', '/edit/43', '/admin/data', '/admin']) {
+  for (const path of ['/wrap/2026', '/review/43/share', '/edit/43', '/lists/3/edit', '/admin/data', '/admin']) {
     assert.equal(routeMeta(path).tabBar, false, path);
   }
 });
@@ -34,6 +34,8 @@ test('only list-driven pages are held until the library is ready', () => {
   assert.equal(routeMeta('/case/43').library, true);
   assert.equal(routeMeta('/wrap/2026').library, true);
   assert.equal(routeMeta('/add').library, true);
+  // A list is made of library films: its pages wait for them like a case does.
+  for (const path of ['/lists', '/lists/3', '/lists/3/edit']) assert.equal(routeMeta(path).library, true, path);
   assert.equal(routeMeta('/review/43').library, false);
   assert.equal(routeMeta('/review/43/share').library, false);
   assert.equal(routeMeta('/about').library, false);

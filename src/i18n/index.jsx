@@ -15,9 +15,11 @@ import suggestions from './suggestions.js';
 import about from './about.js';
 import data from './data.js';
 import auth from './auth.js';
+import want from './want.js';
+import lists from './lists.js';
 
 const DICTIONARY = buildDictionary(common, {
-  home, diary, search, stats, wrap, case: caseStrings, review, share, add, edit, suggestions, about, data, auth,
+  home, diary, search, stats, wrap, case: caseStrings, review, share, add, edit, suggestions, about, data, auth, want, lists,
 });
 
 const LanguageContext = createContext(null);

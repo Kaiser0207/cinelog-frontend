@@ -53,6 +53,9 @@ const EditPage = page(() => import('./pages/EditPage'));
 const SuggestionsPage = page(() => import('./pages/SuggestionsPage'));
 const AboutPage = page(() => import('./pages/AboutPage'));
 const DataPage = page(() => import('./pages/DataPage'));
+const ListsIndex = page(() => import('./pages/ListsPage').then((mod) => ({ default: mod.ListsIndex })));
+const ListPage = page(() => import('./pages/ListsPage').then((mod) => ({ default: mod.ListPage })));
+const ListEditPage = page(() => import('./pages/ListEditPage'));
 
 // The component gallery exists only in development; the production build drops it.
 const DevKitPage = import.meta.env.DEV ? lazy(() => import('./pages/DevKitPage')) : null;
@@ -61,7 +64,7 @@ const DevKitPage = import.meta.env.DEV ? lazy(() => import('./pages/DevKitPage')
 // slides it in: first the ones a tap away from home, a moment later all the others
 // (together they are smaller than one poster).
 const WARM_FIRST = [DiaryPage, SearchPage, StatsPage, CasePage, ReviewPage];
-const WARM_NEXT = [SuggestionsPage, AboutPage, WrapPage, SharePage, AddPage, EditPage, DataPage];
+const WARM_NEXT = [SuggestionsPage, AboutPage, ListsIndex, WrapPage, SharePage, AddPage, EditPage, DataPage];
 
 function whenIdle(run, timeout) {
   if (typeof window.requestIdleCallback === 'function') {
@@ -113,6 +116,9 @@ function Pages() {
               <Route path="/edit/:id" element={<EditPage />} />
               <Route path="/suggestions" element={<SuggestionsPage />} />
               <Route path="/about" element={<AboutPage />} />
+              <Route path="/lists" element={<ListsIndex />} />
+              <Route path="/lists/:id" element={<ListPage />} />
+              <Route path="/lists/:id/edit" element={<ListEditPage />} />
               <Route path="/admin/data" element={<DataPage />} />
               {DevKitPage && <Route path="/dev/kit" element={<DevKitPage />} />}
               <Route path="*" element={<NotFoundPage />} />

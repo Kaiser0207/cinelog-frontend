@@ -85,3 +85,9 @@ test('site numbers: a series counts once per season', () => {
   };
   assert.deepEqual(siteNumbers([series, { watch_dates: ['2025-03-01'] }]), { films: 2, watches: 2, since: '2025' });
 });
+
+test('the name and words are offered for showing only when the box was ticked', () => {
+  assert.equal('public_credit' in buildSuggestion({ query: 'Dune' }), false);
+  assert.equal('public_credit' in buildSuggestion({ query: 'Dune', share: false }), false);
+  assert.equal(buildSuggestion({ query: 'Dune', share: true }).public_credit, true);
+});

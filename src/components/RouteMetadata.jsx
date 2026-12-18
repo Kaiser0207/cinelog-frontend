@@ -18,6 +18,8 @@ const ROUTES = [
   [/^\/review\/[^/]+\/share$/, ['分享圖 | CineRooms', '把這篇影評做成一張圖。'], ['Share Card | CineRooms', 'Turn this review into an image.'], { robots: 'noindex,nofollow' }],
   [/^\/review\/[^/]+$/, ['影評 | CineRooms', '閱讀 CineRooms 的電影評分與深度影評。'], ['Movie Review | CineRooms', 'Read a CineRooms rating and in-depth movie review.'], { type: 'article' }],
   [/^\/suggestions$/, ['電影推薦箱 | CineRooms', '推薦一部你喜歡的電影或影集給 Kaiser。'], ['Recommend a Movie | CineRooms', 'Send Kaiser a movie or series recommendation.']],
+  [/^\/lists\/[^/]+\/edit$/, ['管理 | CineRooms', 'CineRooms 管理頁面。'], ['Admin | CineRooms', 'CineRooms admin page.'], { robots: 'noindex,nofollow' }],
+  [/^\/lists(\/[^/]+)?$/, ['片單 | CineRooms', '照自己的排名排的幾份電影名單。'], ['Lists | CineRooms', 'A few film lists, in my own order.']],
   [/^\/about$/, ['關於本站 | CineRooms', 'CineRooms 是什麼、怎麼評分。'], ['About | CineRooms', 'What CineRooms is and how films are scored.']],
   [/^\/(add|edit\/[^/]+|admin\/.*)$/, ['管理 | CineRooms', 'CineRooms 管理頁面。'], ['Admin | CineRooms', 'CineRooms admin page.'], { robots: 'noindex,nofollow' }],
 ];

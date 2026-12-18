@@ -17,6 +17,8 @@
     { "source": "/edit/(.*)", "destination": "/index.html" },
     { "source": "/suggestions", "destination": "/index.html" },
     { "source": "/about", "destination": "/index.html" },
+    { "source": "/lists", "destination": "/index.html" },
+    { "source": "/lists/(.*)", "destination": "/index.html" },
     { "source": "/admin/(.*)", "destination": "/index.html" }
   ],
   "headers": [

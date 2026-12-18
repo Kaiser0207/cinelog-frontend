@@ -10,7 +10,7 @@ export const TITLE_MAX = 300;
  * The body for POST /api/suggestions, or null when there is no title to send.
  * A picked film carries its catalogue id and poster; a bare title goes as typed.
  */
-export function buildSuggestion({ picked, query, note, name }) {
+export function buildSuggestion({ picked, query, note, name, share = false }) {
   const title = (picked?.title || query || '').trim().slice(0, TITLE_MAX);
   if (!title) return null;
   const body = { title, media_type: picked?.media_type === 'tv' ? 'tv' : 'movie' };
@@ -20,6 +20,8 @@ export function buildSuggestion({ picked, query, note, name }) {
   if (trimmedNote) body.note = trimmedNote;
   const trimmedName = (name || '').trim().slice(0, NAME_MAX);
   if (trimmedName) body.submitter_name = trimmedName;
+  // Only a visitor who ticked the box has agreed to the name and words being shown.
+  if (share) body.public_credit = true;
   return body;
 }
 

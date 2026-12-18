@@ -18,6 +18,8 @@ import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
 import { byRecent, featuredFilms, lastWatch, parseShow, pickMonth, recentFilms, watchesInMonth } from '../components/shelf/homeModel.js';
 import SiteFooter from '../components/shell/SiteFooter.jsx';
 import { TopBar } from '../components/shell/TopMenu.jsx';
+import { useWatchlist } from '../api/watchlist.js';
+import WantSheet from '../components/watchlist/WantSheet.jsx';
 import './HomePage.css';
 
 const FROM_TAP = { fromTap: true };
@@ -128,6 +130,31 @@ function MonthBlock({ items, today }) {
   );
 }
 
+// The periwinkle band: what is waiting to be watched, one poster each. Kept slim, so
+// the page is hardly longer for it; the whole list is on the search page.
+function WantBand() {
+  const { t, lang } = useLanguage();
+  const want = useWatchlist();
+  const [openedId, setOpenedId] = useState(null);
+  if (!want.length) return null;
+  return (
+    <section className="hm-want" aria-labelledby="hm-want-title">
+      <div className="hm-want-row">
+        <h2 id="hm-want-title" className="cr-mono">{t('want.homeLabel', { n: want.length })}</h2>
+        <Link className="hm-want-all cr-mono" to="/search?flt=want" onClick={ignoreRepeat}>{t('want.homeAll')} →</Link>
+      </div>
+      <div className="hm-strip">
+        {want.map((item) => (
+          <button key={item.id} type="button" className="hm-poster cr-press" aria-label={t('want.filmLabel', { title: displayTitle(item, lang) })} onClick={() => setOpenedId(item.id)}>
+            <Poster item={item} w={185} decorative />
+          </button>
+        ))}
+      </div>
+      <WantSheet item={want.find((item) => item.id === openedId) || null} onClose={() => setOpenedId(null)} />
+    </section>
+  );
+}
+
 export default function HomePage() {
   const { t } = useLanguage();
   const { items, today } = useLibrary();
@@ -213,6 +240,7 @@ export default function HomePage() {
           {below && (
             <>
               <MonthBlock items={items} today={today} />
+              <WantBand />
 
               <section className="hm-shelf" aria-labelledby="hm-shelf-title">
                 <p className="cr-mono">{t('home.shelfLabel', { n: items.length })}</p>

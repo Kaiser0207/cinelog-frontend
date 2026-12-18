@@ -16,6 +16,9 @@ import Seg from '../components/shared/Seg.jsx';
 import { byRecent } from '../components/shelf/homeModel.js';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
 import { useAfterEntrance } from '../lib/useAfterEntrance.js';
+import { useWatchlist } from '../api/watchlist.js';
+import { searchWant } from '../components/watchlist/wantModel.js';
+import WantSheet, { useWantFacts, useWantSource } from '../components/watchlist/WantSheet.jsx';
 import './SearchPage.css';
 
 const FROM_TAP = { fromTap: true };
@@ -127,6 +130,56 @@ function Mentions({ mentions, query }) {
   );
 }
 
+// The watchlist as posters. Where a score would sit, who suggested the film.
+function WantWall({ films, onOpen }) {
+  const { t, lang } = useLanguage();
+  const sourceOf = useWantSource();
+  return (
+    <div className="sr-wall">
+      {films.map((item) => {
+        const source = sourceOf(item);
+        return (
+          <button key={item.id} type="button" className="sr-tile sr-want-tile cr-press" aria-label={t('want.filmLabel', { title: displayTitle(item, lang) })} onClick={() => onOpen(item)}>
+            <Poster item={item} w={342} decorative />
+            {item.media_type === 'tv' ? <span className="sr-tile-kind" aria-hidden="true">{t('mediaTv')}</span> : null}
+            {source ? <span className="sr-want-from" aria-hidden="true">{source}</span> : null}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// The watchlist as rows: poster, title, and what was said about the film.
+function WantList({ films, onOpen }) {
+  const { t } = useLanguage();
+  const facts = useWantFacts();
+  const sourceOf = useWantSource();
+  return (
+    <div className="sr-want-list">
+      {films.map((item) => {
+        const source = sourceOf(item);
+        const words = source ? item.from_note : item.note;
+        return (
+          <button key={item.id} type="button" className="sr-mention cr-press" onClick={() => onOpen(item)}>
+            <div className="sr-mention-poster"><Poster item={item} w={185} decorative /></div>
+            <div className="sr-mention-main">
+              <FilmTitle item={item} as="h3" fit max={2} min={13} className="sr-mention-title" />
+              <p className="sr-want-facts cr-mono">{facts(item)}</p>
+              {source || words ? (
+                <p className="sr-mention-text">
+                  <span className="sr-mention-field cr-mono">{source || t('want.ownNote')}</span>
+                  {words}
+                </p>
+              ) : null}
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function Notice({ title, children, action, onAction, second, onSecond }) {
   return (
     <div className="sr-notice">
@@ -142,7 +195,14 @@ export default function SearchPage() {
   const { t } = useLanguage();
   const { items, byId } = useLibrary();
   const [params, setParams] = useSearchParams();
-  const keys = useMemo(() => filterKeys(items), [items]);
+  // The watchlist is a chip of its own, right after "all": films that are not in the
+  // library yet, so none of the other chips can hold them.
+  const want = useWatchlist();
+  const [openedId, setOpenedId] = useState(null);
+  const keys = useMemo(() => {
+    const base = filterKeys(items);
+    return want.length ? [base[0], 'want', ...base.slice(1)] : base;
+  }, [items, want.length]);
   const flt = parseFilter(params.get('flt'), keys);
   const view = parseView(params.get('view'));
   const ai = params.get('ai') === '1';
@@ -230,17 +290,33 @@ export default function SearchPage() {
   // Tapped into from another page: only the first screen of films is built while the
   // page slides in, the rest right after.
   const { settled } = useAfterEntrance();
-  const found = ai ? picked : merged.films;
+  const wanting = flt === 'want' && !ai;
+  const wanted = useMemo(() => searchWant(want, query), [want, query]);
+  // Looked up again on every change, so the card shows the note that was just saved
+  // and closes by itself when its film leaves the list.
+  const opened = openedId == null ? null : want.find((item) => item.id === openedId) || null;
+  const found = wanting ? [] : ai ? picked : merged.films;
   const films = settled ? found : found.slice(0, FIRST_SCREEN);
-  const mentions = ai ? [] : merged.mentions;
-  const total = found.length + mentions.length;
-  const searching = !ai && query.length >= 2 && contentFor === 'loading';
+  const mentions = ai || wanting ? [] : merged.mentions;
+  const total = wanting ? wanted.length : found.length + mentions.length;
+  const searching = !ai && !wanting && query.length >= 2 && contentFor === 'loading';
   const showCount = !ai || sentence.status === 'ready';
 
   const filterLabel = (key) => (FILTER_LABELS[key] ? t(`search.${FILTER_LABELS[key]}`) : t('search.fltYear', { year: filterYear(key) }));
 
   let body;
-  if (ai && sentence.status === 'idle') {
+  if (wanting) {
+    body = wanted.length ? (
+      <>
+        <p className="sr-want-note">{t('want.intro')}</p>
+        {view === 'list'
+          ? <WantList films={wanted} onOpen={(item) => setOpenedId(item.id)} />
+          : <WantWall films={wanted} onOpen={(item) => setOpenedId(item.id)} />}
+      </>
+    ) : (
+      <Notice title={t('search.noneTitle')} action={t('search.reset')} onAction={resetAll}>{t('search.noneQuery', { q: query })}</Notice>
+    );
+  } else if (ai && sentence.status === 'idle') {
     body = <Notice title={t('search.aiHintTitle')} second={t('search.aiBack')} onSecond={toggleAi}>{t('search.aiHintBody')}</Notice>;
   } else if (ai && sentence.status === 'loading') {
     body = <p className="sr-status cr-mono" role="status">{t('search.aiLoading')}</p>;
@@ -320,8 +396,8 @@ export default function SearchPage() {
         </form>
         <div ref={chipsRow} className="sr-chips" role="group" aria-label={t('search.filtersLabel')}>
           {keys.map((key) => (
-            <button key={key} type="button" aria-pressed={key === flt} onClick={() => update({ flt: key === 'all' ? null : key })}>
-              {filterLabel(key)}
+            <button key={key} type="button" className={key === 'want' ? 'sr-chip-want' : undefined} aria-pressed={key === flt} onClick={() => update({ flt: key === 'all' ? null : key })}>
+              {key === 'want' ? <>{t('want.chip')}<b>{want.length}</b></> : filterLabel(key)}
             </button>
           ))}
           <button type="button" className="sr-chip-ai" aria-pressed={ai} onClick={toggleAi}>
@@ -347,6 +423,7 @@ export default function SearchPage() {
       {ai && sentence.status === 'ready' && found.length > 0 ? <p className="sr-asked">{t('search.aiResult', { q: sentence.query })}</p> : null}
 
       {body}
+      <WantSheet item={opened} onClose={() => setOpenedId(null)} />
     </main>
   );
 }

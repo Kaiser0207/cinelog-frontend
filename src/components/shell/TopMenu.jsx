@@ -120,6 +120,9 @@ export default function TopMenu() {
               <Link to="/suggestions" onClick={close}>
                 <span>{isAdmin ? t('menuInbox') : t('menuSuggest')}</span><span aria-hidden="true">→</span>
               </Link>
+              <Link to="/lists" onClick={close}>
+                <span>{t('menuLists')}</span><span aria-hidden="true">→</span>
+              </Link>
               <Link to="/about" onClick={close}>
                 <span>{t('menuAbout')}</span><span aria-hidden="true">→</span>
               </Link>

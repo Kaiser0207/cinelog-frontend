@@ -1,0 +1,170 @@
+/* Lists: every list as a colour block; one list as its films in order, the first three
+   large and the rest as slim rows; and the owner's editor. */
+.ls {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+/* On a short list the footer takes the rest of the screen, so no paper shows under it. */
+.ls > .cr-footer { flex: 1; align-content: start; }
+.ls-state { min-height: 40dvh; padding-bottom: calc(24px + var(--tabbar-space)); }
+.ls-back-link { color: inherit; font-weight: 700; text-underline-offset: 3px; }
+
+/* ── All the lists ── */
+.ls-hero {
+  --acc: var(--paper);
+  --accfg: var(--ink);
+  padding: calc(18px + var(--safe-top)) var(--gutter) 24px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ls-kicker { margin-top: 40px; opacity: .7; }
+.ls-hero-title {
+  margin: 10px 0 14px -3px;
+  color: var(--pink);
+  /* 132px on a 390px screen, and in step with the width below that. */
+  font: 900 min(132px, 33.85vw)/.8 var(--disp);
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+}
+.ls-hero-line { max-width: 21em; font: 500 15px/1.5 var(--cjk); }
+.ls-create { margin-top: 20px; }
+.ls-create:disabled { opacity: .5; cursor: default; }
+.ls-card {
+  display: block;
+  padding: 16px var(--gutter) 20px;
+  background: var(--c);
+  color: var(--ct);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ls-card:focus-visible { outline-offset: -6px; }
+.ls-card-top { display: flex; justify-content: space-between; gap: 12px; }
+.ls-card-title {
+  /* 8px under the title, less the room the shared title keeps for descenders. */
+  margin: 14px 0 calc(8px - .08em);
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1.08;
+}
+/* A list's name is the owner's own words, not a film title: it may break anywhere. */
+.ls-card-title .cr-tseg, .ls-title .cr-tseg { display: inline; white-space: normal; }
+.ls-card-title, .ls-title { overflow-wrap: anywhere; }
+.ls-card-desc { max-width: 23em; font: 500 14px/1.55 var(--cjk); overflow-wrap: anywhere; }
+.ls-card-posters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.ls-card-posters .cr-poster { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; }
+.ls-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }
+
+/* ── One list ── */
+.ls-head {
+  --acc: var(--paper);
+  --accfg: var(--ink);
+  padding: calc(14px + var(--safe-top)) var(--gutter) 22px;
+  background: var(--ink);
+  color: var(--paper);
+}
+.ls-title {
+  margin: 26px 0 12px;
+  color: var(--pink);
+  font-size: 52px;
+  font-weight: 900;
+  line-height: 1.06;
+}
+.ls-desc { max-width: 22em; font: 500 15px/1.6 var(--cjk); overflow-wrap: anywhere; }
+.ls-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; }
+.ls-meta > span { opacity: .7; }
+.ls-meta > a { margin: -8px 0; padding: 8px 0; color: var(--pink); text-underline-offset: 3px; }
+.ls-none { padding: 28px var(--gutter); font: 500 15px/1.6 var(--cjk); }
+.ls-film-kind { margin-top: 20px; }
+.ls-film-note {
+  display: block;
+  max-width: 21em;
+  margin: 0 auto 14px;
+  font: 500 14px/1.55 var(--cjk);
+  overflow-wrap: anywhere;
+}
+.ls-row { grid-template-columns: 40px minmax(0, 1fr) auto; }
+.ls-row-no { font: 900 28px/1 var(--disp); }
+
+/* ── The editor ── */
+.ls-ed-desc {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  /* 16px or more, or an iPhone zooms the page when the field is tapped. */
+  font: 400 16px/1.6 var(--cjk);
+  resize: none;
+}
+.ls-ed-desc:focus-visible { outline: none; border-color: var(--paper); }
+.ls-ed-rows, .ls-ed-found { display: grid; margin: 0; padding: 0; list-style: none; }
+.ls-ed-rows > li, .ls-ed-found > li {
+  display: grid;
+  grid-template-columns: 22px 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ls-ed-found > li { grid-template-columns: 34px minmax(0, 1fr) auto; }
+.ls-ed-no { opacity: .65; }
+.ls-ed-poster { display: block; overflow: hidden; background: var(--c, #333); }
+.ls-ed-poster .cr-poster { display: block; width: 100%; height: auto; }
+.ls-ed-text { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.ls-ed-text b { font: 700 15px/1.3 var(--cjk); overflow-wrap: anywhere; }
+.ls-ed-text .cr-mono { opacity: .65; }
+.ls-ed-note {
+  max-width: 100%;
+  /* Taller than it looks, so a thumb finds it; the row keeps its height. */
+  margin: -8px 0;
+  padding: 8px 0;
+  overflow: hidden;
+  color: inherit;
+  font: 400 12px/1.4 var(--cjk);
+  text-align: start;
+  text-decoration: underline;
+  text-overflow: ellipsis;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  opacity: .6;
+  cursor: pointer;
+}
+/* Writing the line: it takes the row's full width, under the film. */
+.ls-ed-noting { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.ls-ed-noting input {
+  min-width: 0;
+  padding: 6px 0 8px;
+  border: 0;
+  border-bottom: 2px solid currentColor;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: 500 16px/1.5 var(--cjk);
+  appearance: none;
+}
+.ls-ed-noting input::placeholder { color: inherit; opacity: .38; }
+.ls-ed-noting input:focus-visible { outline: none; border-bottom-color: var(--pink); }
+.ls-ed .ed-acts { gap: 6px; }
+.ls-ed .ed-x { width: 36px; height: 36px; font-size: 16px; }
+.ls-ed .ed-x:disabled { opacity: .25; cursor: default; }
+.ls-ed-found { margin-top: 6px; }
+.ls-ed .cr-cta:disabled { opacity: .35; cursor: default; }
+.ls-ed-error {
+  padding: 12px 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: 500 14px/1.5 var(--cjk);
+}

@@ -20,6 +20,9 @@ import { parseDay } from '../lib/dates.js';
 import { genreNames } from '../lib/genres.js';
 import { formatScore } from '../lib/score.js';
 import { displayTitle } from '../lib/titles.js';
+import { addToWatchlist, refreshWatchlist, useWatchlist } from '../api/watchlist.js';
+import { isWanted, wantAsFilm } from '../components/watchlist/wantModel.js';
+import '../components/watchlist/watchlist.css';
 import './AddPage.css';
 
 // Where the slider rests before a score is given. Shown dimmed; nothing is sent.
@@ -113,6 +116,8 @@ function LogForm() {
   const navigate = useNavigate();
   const { addToast } = useToast();
   const { items, today } = useLibrary();
+  const want = useWatchlist();
+  const [wanting, setWanting] = useState(false);
   const [params] = useSearchParams();
   const prefill = useMemo(() => readPrefill(params), [params]);
 
@@ -201,10 +206,29 @@ function LogForm() {
           : t(result.created ? 'add.savedNew' : 'add.savedAgain', { title: film.title, n: result.watch_count }),
         'success',
       );
+      // A film that was waiting to be watched has left the watchlist with this.
+      refreshWatchlist();
       navigate(next === 'edit' ? `/edit/${result.review_id}` : diaryLink(day));
     } catch (error) {
       setErrorKey(logErrorKey(error));
       setSaving(false);
+    }
+  };
+
+  // Picked a film that has not been watched after all: keep it for later instead.
+  const keepForLater = async () => {
+    if (wanting || !film) return;
+    setWanting(true);
+    setErrorKey('');
+    try {
+      await addToWatchlist(film);
+      addToast(t('want.added', { title: film.title }), 'success');
+      setQuery('');
+      pickFilm(null);
+    } catch (error) {
+      setErrorKey(error?.status === 409 ? 'want.addLogged' : 'want.addFailed');
+    } finally {
+      setWanting(false);
     }
   };
 
@@ -235,6 +259,19 @@ function LogForm() {
         ) : fetching ? (
           <p className="ad-note" role="status">{t('add.filmLoading')}</p>
         ) : (
+          <>
+            {want.length > 0 && !query.trim() ? (
+              <div className="ad-want">
+                <p className="ad-label cr-mono"><span>{t('want.addTag')}</span>{t('want.addLabel', { n: want.length })}</p>
+                <div className="ad-want-strip">
+                  {want.map((entry) => (
+                    <button key={entry.id} type="button" className="cr-press" aria-label={displayTitle(entry, lang)} onClick={() => pickFilm(wantAsFilm(entry, lang))}>
+                      <Poster item={entry} w={185} decorative />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
           <FilmPicker
             query={query}
             onQuery={setQuery}
@@ -244,6 +281,7 @@ function LogForm() {
             placeholder={t('add.filmPlaceholder')}
             className="ad-picker"
           />
+          </>
         )}
       </section>
 
@@ -354,6 +392,11 @@ function LogForm() {
         <Cta variant="ghost" className="ad-second" disabled={saving || !(body || already)} onClick={() => save('edit')}>
           {already ? t('add.openEdit') : logged ? t('add.thenEdit') : t('add.thenWrite')}
         </Cta>
+        {film && !logged && !isWanted(want, film) ? (
+          <button type="button" className="ad-change ad-want-add" disabled={wanting || saving} onClick={keepForLater}>
+            {wanting ? t('want.adding') : t('want.addToList')}
+          </button>
+        ) : null}
       </div>
     </main>
   );
