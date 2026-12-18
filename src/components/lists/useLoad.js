@@ -3,11 +3,12 @@ import { useEffect, useState } from 'react';
 /**
  * Read something when the page opens, and again when `key` changes.
  *
- *   const { status, data, error, retry } = useLoad((signal) => readList(id, { signal }), id);
+ *   const { status, data, error, retry, replace } = useLoad((signal) => readList(id, { signal }), id);
  *
  * `status` is 'loading' | 'ready' | 'error'. An answer for an older key is never shown.
  * With `held` (what an earlier read answered), the page shows that at once and catches
  * up when the new answer arrives; a failed catch-up leaves what is on screen.
+ * `replace(data)` shows what a save answered, without reading again.
  */
 export function useLoad(load, key, held) {
   const [state, setState] = useState(() => (held === undefined
@@ -35,5 +36,6 @@ export function useLoad(load, key, held) {
     data: mine ? state.data : null,
     error: mine ? state.error : null,
     retry: () => setAttempt((n) => n + 1),
+    replace: (next) => setState({ key, attempt, status: 'ready', data: next, error: null }),
   };
 }

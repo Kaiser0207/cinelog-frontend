@@ -36,3 +36,8 @@ const changed = (answer) => {
 export const createList = (title) => apiSend('POST', '/api/lists', { title }, QUIET).then(changed);
 export const saveList = (id, body) => apiSend('PUT', `/api/lists/${id}`, body, QUIET).then(changed);
 export const deleteList = (id) => apiSend('DELETE', `/api/lists/${id}`, undefined, QUIET).then(changed);
+
+/** Put the lists in this order (every list's id, once). Answers with every list in the new order. */
+export const saveListOrder = (ids) => apiSend('PUT', '/api/lists/order', { ids }, QUIET)
+  .then(changed)
+  .then((data) => (Array.isArray(data?.items) ? data.items : []));

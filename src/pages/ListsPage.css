@@ -30,8 +30,40 @@
   text-transform: uppercase;
 }
 .ls-hero-line { max-width: 21em; font: 500 15px/1.5 var(--cjk); }
-.ls-create { margin-top: 20px; }
-.ls-create:disabled { opacity: .5; cursor: default; }
+.ls-admin { display: grid; gap: 10px; margin-top: 20px; }
+.ls-admin .cr-cta:disabled { opacity: .4; cursor: default; }
+.ls-order-start { font-size: 12px; }
+.ls-order-hint { font: 500 13px/1.5 var(--cjk); opacity: .75; }
+
+/* Putting the lists in order: one slim row each, in its list's colour. */
+.ls-order { display: grid; margin: 0; padding: 0; list-style: none; }
+.ls-order > li {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 72px;
+  padding: 10px var(--gutter);
+  background: var(--c);
+  color: var(--ct);
+}
+.ls-order-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ls-order-text b { font: 900 19px/1.2 var(--cjk); overflow-wrap: anywhere; }
+.ls-order-text .cr-mono { opacity: .75; }
+.ls-order-acts { display: flex; gap: 6px; }
+.ls-order-acts button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  color: inherit;
+  font: 400 17px/1 var(--cjk);
+  cursor: pointer;
+}
+.ls-order-acts button:active { transform: scale(.92); }
+.ls-order-acts button:disabled { opacity: .25; cursor: default; }
 .ls-card {
   display: block;
   padding: 16px var(--gutter) 20px;

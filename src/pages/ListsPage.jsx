@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { createList, listSnapshot, readList, readLists } from '../api/lists.js';
+import { createList, listSnapshot, readList, readLists, saveListOrder } from '../api/lists.js';
 import { useLibrary } from '../api/library.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { warmCase } from '../components/case/warmCase.js';
-import { BIG_FIRST, filmsOf } from '../components/lists/listModel.js';
+import { BIG_FIRST, filmsOf, moved } from '../components/lists/listModel.js';
 import { useLoad } from '../components/lists/useLoad.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
 import Pill, { Cta } from '../components/shared/Pill.jsx';
@@ -42,11 +42,31 @@ export function ListsIndex() {
   const { addToast } = useToast();
   const navigate = useNavigate();
   const [creating, setCreating] = useState(false);
+  // The owner putting the lists in order: the ids as they now stand, or null.
+  const [ordering, setOrdering] = useState(null);
+  const [savingOrder, setSavingOrder] = useState(false);
   usePageMetadata({ title: `${t('lists.title')} | CineRooms`, description: t('lists.metaDescription'), path: '/lists' });
-  const { status, data, error, retry } = useLoad((signal) => readLists({ admin: isAdmin, signal }), isAdmin ? 'admin' : 'visitor', listSnapshot('all', { admin: isAdmin }));
+  const { status, data, error, retry, replace } = useLoad((signal) => readLists({ admin: isAdmin, signal }), isAdmin ? 'admin' : 'visitor', listSnapshot('all', { admin: isAdmin }));
   const lists = useMemo(() => (data || []).map((list) => ({ list, films: filmsOf(list, byId) })), [data, byId]);
   // Each list takes the colour of its first film; two alike in a row, and the second goes dark.
   const grounds = useMemo(() => avoidClash(lists.map(({ films }) => films[0]?.item)), [lists]);
+
+  const placed = ordering ? ordering.map((id) => lists.find(({ list }) => list.id === id)).filter(Boolean) : lists;
+  const saveOrder = async () => {
+    if (savingOrder) return;
+    setSavingOrder(true);
+    try {
+      replace(await saveListOrder(ordering));
+      addToast(t('lists.orderSaved'), 'success');
+      setOrdering(null);
+    } catch (failure) {
+      // 409: a list was added or deleted somewhere else since this page was read.
+      addToast(t(failure?.status === 409 ? 'lists.orderStale' : 'lists.orderFailed'), 'error');
+      if (failure?.status === 409) { setOrdering(null); retry(); }
+    } finally {
+      setSavingOrder(false);
+    }
+  };
 
   const create = async () => {
     if (creating) return;
@@ -67,16 +87,46 @@ export function ListsIndex() {
         <p className="ls-kicker cr-mono">{status === 'ready' ? t(lists.length === 1 ? 'lists.countOne' : 'lists.countMany', { n: lists.length }) : t('lists.title')}</p>
         <h1 className="ls-hero-title" lang="en">{t('lists.heading')}</h1>
         <p className="ls-hero-line">{t('lists.lead')}</p>
-        {isAdmin ? (
-          <Cta className="ls-create" disabled={creating} aria-busy={creating || undefined} arrow="＋" onClick={create}>
-            {creating ? t('lists.creating') : t('lists.create')}
-          </Cta>
+        {isAdmin && !ordering ? (
+          <div className="ls-admin">
+            <Cta className="ls-create" disabled={creating} aria-busy={creating || undefined} arrow="＋" onClick={create}>
+              {creating ? t('lists.creating') : t('lists.create')}
+            </Cta>
+            {status === 'ready' && lists.length > 1 ? (
+              <Cta variant="ghost" arrow="↕" className="ls-order-start" onClick={() => setOrdering(lists.map(({ list }) => list.id))}>{t('lists.order')}</Cta>
+            ) : null}
+          </div>
+        ) : null}
+        {ordering ? (
+          <div className="ls-admin">
+            <p className="ls-order-hint">{t('lists.orderHint')}</p>
+            <Cta disabled={savingOrder || ordering.join() === lists.map(({ list }) => list.id).join()} aria-busy={savingOrder || undefined} onClick={saveOrder}>
+              {savingOrder ? t('lists.saving') : t('lists.orderSave')}
+            </Cta>
+            <Cta variant="ghost" arrow={null} className="ls-order-start" disabled={savingOrder} onClick={() => setOrdering(null)}>{t('lists.orderCancel')}</Cta>
+          </div>
         ) : null}
       </header>
       {status === 'loading' ? <Loading className="ls-state" /> : null}
       {status === 'error' ? <LoadError className="ls-state" error={error} title={t('lists.loadFailed')} onRetry={retry} /> : null}
       {status === 'ready' && lists.length === 0 ? <Empty className="ls-state" title={t('lists.emptyTitle')}>{t('lists.emptyBody')}</Empty> : null}
-      {lists.map(({ list, films }, index) => (
+      {ordering ? (
+        <ol className="ls-order">
+          {placed.map(({ list, films }, index) => (
+            <li key={list.id} style={grounds[lists.findIndex((entry) => entry.list.id === list.id)]?.vars}>
+              <span className="ls-order-no cr-mono">{two(index + 1)}</span>
+              <p className="ls-order-text">
+                <b>{list.title}</b>
+                <span className="cr-mono">{t('lists.films', { n: films.length })}</span>
+              </p>
+              <span className="ls-order-acts">
+                <button type="button" aria-label={t('lists.moveListUp', { title: list.title })} disabled={index === 0 || savingOrder} onClick={() => setOrdering((ids) => moved(ids, index, -1))}>↑</button>
+                <button type="button" aria-label={t('lists.moveListDown', { title: list.title })} disabled={index === placed.length - 1 || savingOrder} onClick={() => setOrdering((ids) => moved(ids, index, 1))}>↓</button>
+              </span>
+            </li>
+          ))}
+        </ol>
+      ) : lists.map(({ list, films }, index) => (
         <Link key={list.id} className="ls-card cr-press" style={grounds[index]?.vars} to={`/lists/${list.id}`} onClick={ignoreRepeat}>
           <span className="ls-card-top cr-mono"><span>{two(index + 1)}</span><span>{t('lists.films', { n: films.length })}</span></span>
           <FilmTitle text={list.title} as="h2" fit max={2} className="ls-card-title" />
