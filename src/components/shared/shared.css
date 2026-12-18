@@ -3,7 +3,9 @@
 /* ── Liquid pill (tab bar, Seg) ── */
 .cr-liq {
   position: absolute;
-  inset: var(--liq-pad, 0px);
+  /* --liq-room lets the element reach past the resting pill, so the pill has somewhere
+     to swell mid-slide; the clip-path keeps it in place at rest (see Liquid.jsx). */
+  inset: calc(var(--liq-pad, 0px) - var(--liq-room, 0px));
   z-index: 0;
   background: var(--liq-bg, var(--acc));
   pointer-events: none;
