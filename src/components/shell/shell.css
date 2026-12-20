@@ -79,6 +79,13 @@
 @keyframes cr-in-left { from { opacity: 0; transform: translate3d(26px, 0, 0); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes cr-in-right { from { opacity: 0; transform: translate3d(-26px, 0, 0); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 @keyframes cr-in-up { from { opacity: 0; transform: translate3d(0, 34px, 0) scale(.985); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
+/* Between tabs the top bar is in the same place on both pages: it moves the other way
+   by as much as the page does, so it holds still while the page slides in under it.
+   Same length and easing as the slide, or the two would not cancel. */
+.cr-page[data-in="left"] .cr-topbar { animation: cr-hold-left var(--dur-in) var(--ease-out) both; }
+.cr-page[data-in="right"] .cr-topbar { animation: cr-hold-right var(--dur-in) var(--ease-out) both; }
+@keyframes cr-hold-left { from { transform: translate3d(-26px, 0, 0); } to { transform: none; } }
+@keyframes cr-hold-right { from { transform: translate3d(26px, 0, 0); } to { transform: none; } }
 @keyframes cr-in-down { from { opacity: 0; transform: translate3d(0, -20px, 0); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 
 /* ── Tab bar ── */
@@ -280,6 +287,8 @@
     animation-name: cr-fade !important;
     animation-duration: var(--dur-fade) !important;
   }
+  /* The page no longer slides, so there is nothing to hold against. */
+  .cr-page[data-in] .cr-topbar { animation: none; }
   .cr-tabbar[data-hidden] { transform: translateX(-50%); }
   .cr-menu { animation-duration: var(--dur-fade) !important; }
   .cr-menu-panel { animation: none; }
