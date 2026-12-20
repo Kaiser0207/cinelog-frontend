@@ -220,7 +220,17 @@ function Editor() {
                   <b>{displayTitle(item, lang)}</b>
                   <span className="cr-mono">{[item.directors?.[0], item.release_year].filter(Boolean).join(GAP)}</span>
                 </p>
-                <button type="button" className="ed-chip" onClick={() => setItems((current) => appended(current, item.id))}>{t('lists.addOne')}</button>
+                <button
+                  type="button"
+                  className="ed-chip"
+                  onClick={() => {
+                    setItems((current) => appended(current, item.id));
+                    // Done with that search: the next film starts from an empty box.
+                    setQuery('');
+                  }}
+                >
+                  {t('lists.addOne')}
+                </button>
               </li>
             ))}
           </ul>
