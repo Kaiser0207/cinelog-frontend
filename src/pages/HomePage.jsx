@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { useLibrary } from '../api/library.jsx';
+import { useListsOnce } from '../api/lists.js';
 import { useLanguage } from '../i18n/index.jsx';
 import { avoidClash } from '../lib/colors.js';
 import { formatDay } from '../lib/dates.js';
@@ -8,6 +9,8 @@ import { genreNames } from '../lib/genres.js';
 import { stillUrl, tmdb } from '../lib/img.js';
 import { formatScore } from '../lib/score.js';
 import { catalogNo, displayTitle } from '../lib/titles.js';
+import ListCard from '../components/lists/ListCard.jsx';
+import { filmsOf } from '../components/lists/listModel.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
 import Pill, { Cta } from '../components/shared/Pill.jsx';
 import Poster from '../components/shared/Poster.jsx';
@@ -24,6 +27,8 @@ import './HomePage.css';
 
 const FROM_TAP = { fromTap: true };
 const two = (n) => String(n).padStart(2, '0');
+// The range on the right of the label row: '01 — 03', or '01' for one.
+const counted = (n) => (n > 1 ? `01 — ${two(n)}` : '01');
 // The wide space the mono labels use between two facts.
 const GAP = '\u3000';
 
@@ -155,14 +160,30 @@ function WantBand() {
   );
 }
 
+// The first three lists in the place of the three films, as on the page of every list.
+function TopLists({ shown }) {
+  const top = useMemo(() => shown.slice(0, LISTED), [shown]);
+  const grounds = useMemo(() => avoidClash(top.map(({ films }) => films[0]?.item)), [top]);
+  return top.map(({ list, films }, index) => (
+    <ListCard key={list.id} list={list} films={films} index={index} vars={grounds[index]?.vars} as="h3" />
+  ));
+}
+
 export default function HomePage() {
   const { t } = useLanguage();
-  const { items, today } = useLibrary();
+  const { items, today, byId } = useLibrary();
   const [params, setParams] = useSearchParams();
   const featured = useMemo(() => featuredFilms(items), [items]);
-  // The visitor's choice of list lives in the address, so coming back keeps it. With
-  // nothing featured there is nothing to choose.
-  const show = featured.length ? parseShow(params.get('show')) : 'recent';
+  // The lists a visitor would find something in; with none, home does not mention lists.
+  const lists = useListsOnce();
+  const shownLists = useMemo(
+    () => (lists || []).map((list) => ({ list, films: filmsOf(list, byId) })).filter(({ films }) => films.length),
+    [lists, byId],
+  );
+  // The visitor's choice lives in the address, so coming back keeps it. A choice with
+  // nothing behind it (nothing featured, no lists) is not offered.
+  const show = parseShow(params.get('show'), { featured: featured.length > 0, lists: shownLists.length > 0 });
+  const choosing = featured.length > 0 || shownLists.length > 0;
   const recent = useMemo(
     () => avoidClash(show === 'featured' ? featured.slice(0, LISTED) : recentFilms(items, LISTED)),
     [items, featured, show],
@@ -170,7 +191,7 @@ export default function HomePage() {
   const choose = (value) => {
     setParams((current) => {
       const next = new URLSearchParams(current);
-      if (value === 'featured') next.set('show', 'featured');
+      if (value === 'featured' || value === 'lists') next.set('show', value);
       else next.delete('show');
       return next;
     }, { replace: true });
@@ -214,23 +235,35 @@ export default function HomePage() {
           {recent.length > 0 && (
             <section aria-labelledby="hm-recent-title">
               <div className="hm-label cr-mono">
-                <h2 id="hm-recent-title" className={featured.length ? 'cr-sr' : undefined}>
-                  {show === 'featured' ? t('home.featuredLabel') : t('home.recentLabel')}
+                <h2 id="hm-recent-title" className={choosing ? 'cr-sr' : undefined}>
+                  {t(show === 'featured' ? 'home.featuredLabel' : show === 'lists' ? 'home.listsLabel' : 'home.recentLabel')}
                 </h2>
-                {featured.length ? (
+                {choosing ? (
                   <div className="hm-pick" role="group" aria-label={t('home.showLabel')}>
                     <button type="button" aria-pressed={show === 'recent'} onClick={() => choose('recent')}>{t('home.recentLabel')}</button>
-                    <span aria-hidden="true">／</span>
-                    <button type="button" aria-pressed={show === 'featured'} onClick={() => choose('featured')}>{t('home.featuredLabel')}</button>
+                    {featured.length ? (
+                      <>
+                        <span aria-hidden="true">／</span>
+                        <button type="button" aria-pressed={show === 'featured'} onClick={() => choose('featured')}>{t('home.featuredLabel')}</button>
+                      </>
+                    ) : null}
+                    {shownLists.length ? (
+                      <>
+                        <span aria-hidden="true">／</span>
+                        <button type="button" aria-pressed={show === 'lists'} onClick={() => choose('lists')}>{t('home.listsLabel')}</button>
+                      </>
+                    ) : null}
                   </div>
                 ) : null}
                 {show === 'featured' && featured.length > LISTED ? (
                   <Link className="hm-all" to="/search?flt=featured" onClick={ignoreRepeat}>{t('home.featuredAll', { n: featured.length })}</Link>
+                ) : show === 'lists' && shownLists.length > LISTED ? (
+                  <Link className="hm-all" to="/lists" onClick={ignoreRepeat}>{t('home.listsAll', { n: shownLists.length })}</Link>
                 ) : (
-                  <span aria-hidden="true">{recent.length > 1 ? `01 — ${two(recent.length)}` : '01'}</span>
+                  <span aria-hidden="true">{counted(show === 'lists' ? Math.min(shownLists.length, LISTED) : recent.length)}</span>
                 )}
               </div>
-              {recent.map(({ item, vars }, index) => (
+              {show === 'lists' ? <TopLists shown={shownLists} /> : recent.map(({ item, vars }, index) => (
                 <RecentFilm key={item.id} item={item} vars={vars} index={index} rise={rise} mark={show !== 'featured'} />
               ))}
             </section>

@@ -107,3 +107,12 @@ test('home lists the recent films unless the address asks for the featured ones'
   assert.equal(parseShow(null), 'recent');
   assert.equal(parseShow('anything'), 'recent');
 });
+
+test('home shows the lists only when asked and there are some; featured only when there are some', () => {
+  assert.equal(parseShow('lists', { featured: true, lists: true }), 'lists');
+  assert.equal(parseShow('lists', { featured: true, lists: false }), 'recent');
+  assert.equal(parseShow('lists'), 'recent');
+  assert.equal(parseShow('featured', { featured: false, lists: true }), 'recent');
+  assert.equal(parseShow('featured', { featured: true, lists: false }), 'featured');
+  assert.equal(parseShow(null, { featured: true, lists: true }), 'recent');
+});

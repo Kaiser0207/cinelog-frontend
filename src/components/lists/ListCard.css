@@ -1,0 +1,30 @@
+/* One list as a block (ListCard.jsx): on the page of every list and at the top of home. */
+.ls-card {
+  display: block;
+  padding: 16px var(--gutter) 20px;
+  background: var(--c);
+  color: var(--ct);
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ls-card:focus-visible { outline-offset: -6px; }
+.ls-card-top { display: flex; justify-content: space-between; gap: 12px; }
+.ls-card-title {
+  /* 8px under the title, less the room the shared title keeps for descenders. */
+  margin: 14px 0 calc(8px - .08em);
+  font-size: 44px;
+  font-weight: 900;
+  line-height: 1.08;
+}
+/* A list's name is the owner's own words, not a film title: it may break anywhere. */
+.ls-card-title .cr-tseg { display: inline; white-space: normal; }
+.ls-card-title { overflow-wrap: anywhere; }
+.ls-card-desc { max-width: 23em; font: 500 14px/1.55 var(--cjk); overflow-wrap: anywhere; }
+.ls-card-posters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 16px;
+}
+.ls-card-posters .cr-poster { width: 100%; height: auto; aspect-ratio: 2 / 3; object-fit: cover; }
+.ls-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; }

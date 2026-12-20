@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { apiGet, apiSend } from './client.js';
 
 // Lists are read every time their pages open, so the owner's changes show the moment
@@ -18,6 +19,22 @@ export const readLists = ({ admin = false, signal } = {}) => apiGet('/api/lists'
     known.set(keyOf('all', admin), lists);
     return lists;
   });
+
+/**
+ * The lists as a visitor sees them, for a page that only shows where they are (home,
+ * a review): read once a visit and kept; the owner's changes drop what was kept, so
+ * the next page to ask reads them again. null until there is an answer.
+ */
+export function useListsOnce() {
+  const [lists, setLists] = useState(() => listSnapshot('all') ?? null);
+  useEffect(() => {
+    if (lists) return undefined;
+    const controller = new AbortController();
+    readLists({ signal: controller.signal }).then(setLists, () => {});
+    return () => controller.abort();
+  }, [lists]);
+  return lists;
+}
 
 export const readList = (id, { admin = false, signal } = {}) => apiGet(`/api/lists/${id}`, { admin, signal })
   .then((list) => {

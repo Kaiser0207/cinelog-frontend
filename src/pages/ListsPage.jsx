@@ -6,6 +6,7 @@ import { useAdmin } from '../components/AdminAuth.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { warmCase } from '../components/case/warmCase.js';
+import ListCard from '../components/lists/ListCard.jsx';
 import { BIG_FIRST, filmsOf, moved } from '../components/lists/listModel.js';
 import { useLoad } from '../components/lists/useLoad.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
@@ -36,7 +37,7 @@ const two = (n) => String(n).padStart(2, '0');
 
 /** Every list, one colour block each. */
 export function ListsIndex() {
-  const { t, lang } = useLanguage();
+  const { t } = useLanguage();
   const { byId } = useLibrary();
   const { isAdmin } = useAdmin();
   const { addToast } = useToast();
@@ -127,20 +128,7 @@ export function ListsIndex() {
           ))}
         </ol>
       ) : lists.map(({ list, films }, index) => (
-        <Link key={list.id} className="ls-card cr-press" style={grounds[index]?.vars} to={`/lists/${list.id}`} onClick={ignoreRepeat}>
-          <span className="ls-card-top cr-mono"><span>{two(index + 1)}</span><span>{t('lists.films', { n: films.length })}</span></span>
-          <FilmTitle text={list.title} as="h2" fit max={2} className="ls-card-title" />
-          {list.description ? <p className="ls-card-desc">{list.description}</p> : null}
-          {films.length ? (
-            <span className="ls-card-posters" aria-hidden="true">
-              {films.slice(0, 5).map(({ item }) => <Poster key={item.id} item={item} w={185} decorative />)}
-            </span>
-          ) : null}
-          <span className="ls-card-foot">
-            <Pill className="hm-film-open">{t('lists.open')}</Pill>
-            {list.updated_on ? <span className="cr-mono">{t('lists.updated', { date: formatDay(list.updated_on, lang) })}</span> : null}
-          </span>
-        </Link>
+        <ListCard key={list.id} list={list} films={films} index={index} vars={grounds[index]?.vars} />
       ))}
       <SiteFooter />
     </main>

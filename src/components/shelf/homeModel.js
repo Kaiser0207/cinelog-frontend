@@ -27,9 +27,12 @@ export function featuredFilms(items) {
   return byRecent(items).filter((item) => item?.is_featured && lastWatch(item));
 }
 
-// What the top of home lists: 'recent' unless the address asks for 'featured'.
-export function parseShow(value) {
-  return value === 'featured' ? 'featured' : 'recent';
+// What the top of home lists: 'recent' unless the address asks for 'featured' or
+// 'lists' and there is something of that kind to show.
+export function parseShow(value, { featured = true, lists = false } = {}) {
+  if (value === 'featured' && featured) return 'featured';
+  if (value === 'lists' && lists) return 'lists';
+  return 'recent';
 }
 
 // The last `count` films watched. A film without a watch date is never one of them.
