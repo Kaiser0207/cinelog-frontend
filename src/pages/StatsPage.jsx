@@ -17,6 +17,7 @@ import { useAfterEntrance } from '../lib/useAfterEntrance.js';
 import { useLibraryData } from '../components/stats/useLibraryData.js';
 import { useReveal } from '../components/stats/useReveal.js';
 import SoftGlow from '../components/wrap/SoftGlow.jsx';
+import { TopBar } from '../components/shell/TopMenu.jsx';
 import './StatsPage.css';
 
 const FROM_TAP = { fromTap: true };
@@ -238,6 +239,7 @@ export default function StatsPage() {
 
   return (
     <main className="st">
+      <TopBar className="st-topbar" />
       <nav ref={yearsRow} className="st-years" aria-label={t('stats.yearsLabel')}>
         {['all', ...years].map((key) => (
           <button key={key} type="button" aria-pressed={key === year} onClick={() => { if (key !== year) choose(key); }}>

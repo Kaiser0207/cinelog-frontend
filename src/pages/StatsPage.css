@@ -21,6 +21,13 @@
 .st-hold { flex: 1; }
 
 /* ── Years: plain text, the selected one larger and pink ── */
+/* The wordmark and menu, level with every other page's; it takes the safe area from the years below. */
+.st-topbar {
+  padding: calc(18px + var(--safe-top)) var(--gutter) 0;
+}
+.st-topbar + .st-years {
+  padding-top: 26px;
+}
 .st-years {
   display: flex;
   align-items: baseline;

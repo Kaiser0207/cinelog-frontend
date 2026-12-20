@@ -19,6 +19,7 @@ import { useAfterEntrance } from '../lib/useAfterEntrance.js';
 import { useWatchlist } from '../api/watchlist.js';
 import { searchWant } from '../components/watchlist/wantModel.js';
 import WantSheet, { useWantFacts, useWantSource } from '../components/watchlist/WantSheet.jsx';
+import { TopBar } from '../components/shell/TopMenu.jsx';
 import './SearchPage.css';
 
 const FROM_TAP = { fromTap: true };
@@ -368,6 +369,7 @@ export default function SearchPage() {
   return (
     <main className="sr" data-ai={ai ? '' : undefined}>
       <header className="sr-head">
+        <TopBar className="sr-topbar" />
         <p className="cr-mono">{filmCount(t, 'library', items.length)}</p>
         <h1 lang="en">{t('search.heading')}</h1>
         <form className="sr-in" role="search" onSubmit={onSubmit}>

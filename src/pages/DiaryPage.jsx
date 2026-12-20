@@ -15,6 +15,7 @@ import Seg from '../components/shared/Seg.jsx';
 import { Empty } from '../components/shared/StateViews.jsx';
 import { pickMonth } from '../components/shelf/homeModel.js';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
+import { TopBar } from '../components/shell/TopMenu.jsx';
 import './DiaryPage.css';
 
 const FROM_TAP = { fromTap: true };
@@ -243,6 +244,7 @@ export default function DiaryPage() {
 
   return (
     <main className="dy" data-view={view}>
+      <TopBar className="dy-topbar" />
       <header className="dy-head">
         <h1 lang="en">{t('diary.heading')}</h1>
         <Seg

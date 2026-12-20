@@ -12,6 +12,11 @@
   color: var(--paper);
 }
 
+/* The wordmark and menu, level with every other page's: 18px down, 16px in. */
+.dy-topbar {
+  margin: 2px 2px 30px;
+}
+
 /* ── Heading and the view switch ── */
 .dy-head {
   display: flex;

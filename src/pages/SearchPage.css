@@ -16,6 +16,10 @@
   background: var(--ink);
   color: var(--paper);
 }
+/* The wordmark and menu, level with every other page's: 18px down. */
+.sr-topbar {
+  margin: 2px 0 30px;
+}
 .sr-head h1 {
   margin: 10px 0 16px -2px;
   color: var(--pink);
