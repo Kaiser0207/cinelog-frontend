@@ -19,6 +19,17 @@ export function filmsOf(list, byId) {
   return films;
 }
 
+/**
+ * The lists a film is in, each with its place there (1 for the first), counted the way
+ * the list's own page numbers it: [{ list, at }], in the lists' order.
+ */
+export function listsHolding(lists, reviewId, byId) {
+  return (lists || []).flatMap((list) => {
+    const at = filmsOf(list, byId).findIndex(({ item }) => item.id === reviewId);
+    return at < 0 ? [] : [{ list, at: at + 1 }];
+  });
+}
+
 /** What the editor starts from. */
 export function draftOf(list) {
   return {

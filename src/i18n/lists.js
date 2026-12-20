@@ -67,6 +67,10 @@ export default {
     orderStale: '片單在別的地方有增減，已重新讀取，請再排一次。',
     moveListUp: '把「{title}」往上移',
     moveListDown: '把「{title}」往下移',
+    // Under a review's score
+    inLabel: '收錄於片單',
+    in: '收錄於',
+    inRow: '《{title}》第 {n} 名',
   },
   en: {
     title: 'Lists',
@@ -132,5 +136,9 @@ export default {
     orderStale: 'Lists were added or deleted elsewhere. They have been read again; please reorder.',
     moveListUp: 'Move “{title}” up',
     moveListDown: 'Move “{title}” down',
+    // Under a review's score
+    inLabel: 'In lists',
+    in: 'In',
+    inRow: '“{title}”, No. {n}',
   },
 };

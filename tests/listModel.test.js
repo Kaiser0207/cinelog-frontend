@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appended, candidates, draftBody, draftOf, draftProblem, filmsOf, isChanged, ITEMS_MAX, moved, NOTE_MAX, removedAt, withNote } from '../src/components/lists/listModel.js';
+import { appended, candidates, draftBody, draftOf, draftProblem, filmsOf, isChanged, ITEMS_MAX, listsHolding, moved, NOTE_MAX, removedAt, withNote } from '../src/components/lists/listModel.js';
 
 const library = [
   { id: 1, title: 'Hamnet', title_zh: '哈姆奈特', title_en: 'Hamnet' },
@@ -60,4 +60,19 @@ test('the editor offers library films by any title, skipping the ones already li
   assert.deepEqual(candidates(library, items, 'hamnet', 'zh'), []);
   assert.deepEqual(candidates(library, items, '  ', 'zh'), []);
   assert.equal(candidates(library, [], 'o', 'en', 2).length, 2);
+});
+
+test('listsHolding: every list a film is in, with its place counted as the list page counts it', () => {
+  const byId = new Map([[59, { id: 59 }], [55, { id: 55 }], [41, { id: 41 }]]);
+  const lists = [
+    { id: 1, title: 'Top', items: [{ review_id: 59, note: '' }, { review_id: 55, note: '' }, { review_id: 41, note: '' }] },
+    { id: 2, title: 'Scary', items: [{ review_id: 41, note: '' }] },
+    { id: 3, title: 'Gone', items: [{ review_id: 99, note: '' }, { review_id: 41, note: '' }] },
+    { id: 4, title: 'Other', items: [{ review_id: 59, note: '' }] },
+  ];
+  assert.deepEqual(listsHolding(lists, 41, byId).map(({ list, at }) => [list.id, at]), [[1, 3], [2, 1], [3, 1]]);
+  assert.deepEqual(listsHolding(lists, 55, byId).map(({ list, at }) => [list.id, at]), [[1, 2]]);
+  assert.deepEqual(listsHolding(lists, 7, byId), []);
+  assert.deepEqual(listsHolding(null, 41, byId), []);
+  assert.deepEqual(listsHolding([{ id: 5, title: 'Empty' }], 41, byId), []);
 });

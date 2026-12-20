@@ -36,6 +36,7 @@ import { LoadError, Loading } from '../components/shared/StateViews.jsx';
 import { ignoreRepeat } from '../components/shelf/ignoreRepeat.js';
 import SiteFooter from '../components/shell/SiteFooter.jsx';
 import { TopBar } from '../components/shell/TopMenu.jsx';
+import InLists from '../components/review/InLists.jsx';
 import './ReviewPage.css';
 
 const FROM_TAP = { fromTap: true };
@@ -194,6 +195,7 @@ function ReviewView({ id }) {
             </p>
           </div>
         ) : null}
+        <InLists id={id} />
       </header>
 
       <section className="rv-body" data-wait={built < 1 ? '' : undefined}>
