@@ -10,8 +10,10 @@ import RouteMetadata from './components/RouteMetadata';
 import Shell from './components/shell/Shell.jsx';
 import PageTransition from './components/shell/PageTransition.jsx';
 import LibraryGate from './components/shell/LibraryGate.jsx';
+import Prebuild from './components/shell/Prebuild.jsx';
 import { Loading } from './components/shared/StateViews.jsx';
 import { warmLibraryData } from './components/stats/useLibraryData.js';
+import { whenIdle } from './lib/whenIdle.js';
 import HomePage from './pages/HomePage';
 import NotFoundPage from './pages/NotFoundPage';
 
@@ -66,14 +68,14 @@ const DevKitPage = import.meta.env.DEV ? lazy(() => import('./pages/DevKitPage')
 const WARM_FIRST = [DiaryPage, SearchPage, StatsPage, CasePage, ReviewPage];
 const WARM_NEXT = [SuggestionsPage, AboutPage, ListsIndex, WrapPage, SharePage, AddPage, EditPage, DataPage];
 
-function whenIdle(run, timeout) {
-  if (typeof window.requestIdleCallback === 'function') {
-    const id = window.requestIdleCallback(run, { timeout });
-    return () => window.cancelIdleCallback(id);
-  }
-  const id = window.setTimeout(run, timeout / 2);
-  return () => window.clearTimeout(id);
-}
+// Fetching a page is not all of it: the first time its code runs is slow on a phone too.
+// These, the tabs, are also built once out of sight (shell/Prebuild.jsx); the statistics
+// once its numbers are in, or all it would build is its loading screen.
+const PREBUILD = [
+  ['/diary', DiaryPage],
+  ['/search', SearchPage],
+  ['/stats', StatsPage, (items) => warmLibraryData(items, '/api/stats', { year: 'all' })],
+];
 
 function useWarmChunks() {
   const { items, status } = useLibrary();
@@ -143,6 +145,7 @@ export default function App() {
                 <InstallPrompt />
                 <Shell>
                   <Pages />
+                  <Prebuild pages={PREBUILD} />
                 </Shell>
               </FilmAudioProvider>
             </BrowserRouter>

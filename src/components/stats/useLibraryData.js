@@ -27,10 +27,14 @@ function ask(items, key) {
   return pending;
 }
 
-/** Ask ahead of time, quietly: the page that needs the answer later finds it waiting. */
+/**
+ * Ask ahead of time, quietly: the page that needs the answer later finds it waiting.
+ * Settles once the answer is in, or could not be had.
+ */
 export function warmLibraryData(items, path, params) {
   const key = apiUrl(path, params);
-  if (!answersFor(items).has(key)) ask(items, key).catch(() => {});
+  if (answersFor(items).has(key)) return Promise.resolve();
+  return ask(items, key).then(() => {}, () => {});
 }
 
 /**
