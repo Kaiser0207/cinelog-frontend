@@ -175,3 +175,21 @@
   color: var(--ink);
   font: 500 14px/1.5 var(--cjk);
 }
+
+/* ── A film on a list that was never logged ── */
+/* Where its score would be: what it is not, in a thin frame of the block's own text colour. */
+.ls-unreviewed {
+  flex: none;
+  display: inline-block;
+  padding: 6px 10px 5px;
+  border: 1.5px solid currentColor;
+  font-size: 11px;
+  line-height: 1;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+.ls-unreviewed-s { padding: 3px 6px 2px; border-width: 1px; font-size: 9px; }
+.hm-film.ls-unlogged .ls-unreviewed { margin-bottom: 4px; }
+/* The editor's two kinds of answer: from the owner's log, and from TMDB. */
+.ls-ed-group { margin: 16px 0 2px; opacity: .65; }
+.ls-ed-retry { color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

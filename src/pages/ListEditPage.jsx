@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
+import { apiGet } from '../api/client.js';
 import { deleteList, readList, saveList } from '../api/lists.js';
 import { useLibrary } from '../api/library.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
 import {
-  DESCRIPTION_MAX, NOTE_MAX, TITLE_MAX, appended, candidates, draftBody, draftOf, draftProblem, isChanged, moved, removedAt, withNote,
+  DESCRIPTION_MAX, NOTE_MAX, TITLE_MAX, appended, appendedFromTmdb, candidates, draftBody, draftOf, draftProblem, entryKey, isChanged, moved,
+  removedAt, tmdbCandidates, unloggedItem, withNote,
 } from '../components/lists/listModel.js';
+import NotReviewed from '../components/lists/NotReviewed.jsx';
 import { useLoad } from '../components/lists/useLoad.js';
 import { Cta } from '../components/shared/Pill.jsx';
 import Poster from '../components/shared/Poster.jsx';
@@ -21,6 +24,35 @@ import './ListsPage.css';
 
 const GAP = '　';
 const two = (n) => String(n).padStart(2, '0');
+// TMDB is asked once the typing pauses, and only for two characters or more.
+const SEARCH_MIN = 2;
+const SEARCH_WAIT_MS = 300;
+
+/** TMDB's answers for what is typed: { status: 'idle' | 'loading' | 'ready' | 'error', results, retry }. */
+function useTmdbSearch(query) {
+  const text = query.trim();
+  const [answer, setAnswer] = useState({ text: '', attempt: 0, status: 'idle', results: [] });
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    if (text.length < SEARCH_MIN) return undefined;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      apiGet('/api/movies/search', { params: { query: text }, signal: controller.signal })
+        .then((list) => setAnswer({ text, attempt, status: 'ready', results: Array.isArray(list) ? list : [] }))
+        .catch((error) => {
+          if (error?.name !== 'AbortError') setAnswer({ text, attempt, status: 'error', results: [] });
+        });
+    }, SEARCH_WAIT_MS);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [text, attempt]);
+  const retry = () => setAttempt((n) => n + 1);
+  if (text.length < SEARCH_MIN) return { status: 'idle', results: [], retry };
+  // Until the answer for this text (and this try) is in, it is on its way.
+  return answer.text === text && answer.attempt === attempt ? { ...answer, retry } : { status: 'loading', results: [], retry };
+}
 
 function Top({ onBack }) {
   const { t } = useLanguage();
@@ -46,6 +78,7 @@ function Row({ item, note, index, last, noting, onNoting, onNote, onMove, onRemo
       <span className="ls-ed-poster" style={{ '--c': item.colors?.c }}><Poster item={item} w={92} decorative /></span>
       <p className="ls-ed-text">
         <b>{title}</b>
+        {item.unlogged ? <NotReviewed small /> : null}
         {noting ? null : <button type="button" className="ls-ed-note" onClick={() => onNoting(true)}>{note || t('lists.noteAdd')}</button>}
       </p>
       <span className="ed-acts">
@@ -87,6 +120,7 @@ function Editor() {
   const [saving, setSaving] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [errorKey, setErrorKey] = useState('');
+  const tmdb = useTmdbSearch(query);
   useEffect(() => {
     if (list) setDraft(draftOf(list));
   }, [list]);
@@ -101,8 +135,11 @@ function Editor() {
     setDraft((current) => ({ ...current, items: change(current.items) }));
   };
   // A film the library no longer shows (deleted for now) keeps its place but has no row.
-  const rows = draft.items.map((entry, index) => ({ entry, index, item: byId.get(entry.review_id) })).filter((row) => row.item);
+  const rows = draft.items
+    .map((entry, index) => ({ entry, index, item: entry.film ? unloggedItem(entry.film) : byId.get(entry.review_id) }))
+    .filter((row) => row.item);
   const found = candidates(items, draft.items, query, lang);
+  const offered = tmdbCandidates(tmdb.results, items, draft.items);
   const problem = draftProblem(draft);
   const leave = (to, steps) => {
     if (cameFrom && window.history.state?.idx >= steps) navigate(-steps);
@@ -121,8 +158,9 @@ function Editor() {
       // leaves. Opened as a brand-new list: this page turns into the list.
       if (cameFrom === `/lists/${id}`) leave(`/lists/${id}`, 1);
       else navigate(`/lists/${id}`, { replace: true });
-    } catch {
-      setErrorKey('lists.saveFailed');
+    } catch (failure) {
+      // 502: a film just added could not be read from TMDB. 409: the list changed elsewhere.
+      setErrorKey({ 502: 'lists.saveTmdbFailed', 409: 'lists.saveStale' }[failure?.status] || 'lists.saveFailed');
       setSaving(false);
     }
   };
@@ -177,7 +215,7 @@ function Editor() {
           <ol className="ls-ed-rows">
             {rows.map(({ entry, index, item }, place) => (
               <Row
-                key={entry.review_id}
+                key={entryKey(entry)}
                 item={item}
                 note={entry.note}
                 index={place}
@@ -211,6 +249,7 @@ function Editor() {
           onChange={(event) => setQuery(event.target.value)}
           aria-label={t('lists.addLabel')}
         />
+        {query.trim() ? <p className="ls-ed-group cr-mono">{t('lists.groupMine')}</p> : null}
         {found.length ? (
           <ul className="ls-ed-found">
             {found.map((item) => (
@@ -235,6 +274,47 @@ function Editor() {
             ))}
           </ul>
         ) : query.trim() ? <p className="ed-note">{t('lists.addNone')}</p> : null}
+        {tmdb.status === 'idle' ? null : (
+          <>
+            <p className="ls-ed-group cr-mono">{t('lists.groupTmdb')}</p>
+            {offered.length ? (
+              <ul className="ls-ed-found">
+                {offered.map((result) => (
+                  <li key={`${result.media_type}-${result.tmdb_id}`}>
+                    <span className="ls-ed-poster"><Poster item={result} w={92} decorative /></span>
+                    <p className="ls-ed-text">
+                      <b>{result.title || result.original_title}</b>
+                      <span className="cr-mono">
+                        {[String(result.release_date || '').slice(0, 4), t(result.is_anime ? 'mediaAnime' : result.media_type === 'tv' ? 'mediaTv' : 'mediaMovie')].filter(Boolean).join(GAP)}
+                      </span>
+                    </p>
+                    <button
+                      type="button"
+                      className="ed-chip"
+                      onClick={() => {
+                        setItems((current) => appendedFromTmdb(current, result));
+                        setQuery('');
+                      }}
+                    >
+                      {t('lists.addOne')}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="ed-note" role="status">
+                {tmdb.status === 'loading' ? t('lists.tmdbSearching') : null}
+                {tmdb.status === 'ready' ? t('lists.tmdbNone') : null}
+                {tmdb.status === 'error' ? (
+                  <>
+                    {t('lists.tmdbFailed')}{GAP}
+                    <button type="button" className="ls-ed-retry" onClick={tmdb.retry}>{t('retry')}</button>
+                  </>
+                ) : null}
+              </p>
+            )}
+          </>
+        )}
       </section>
 
       <div className="ed-actions">

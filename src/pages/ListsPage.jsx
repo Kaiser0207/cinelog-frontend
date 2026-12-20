@@ -7,6 +7,7 @@ import { usePageMetadata } from '../components/RouteMetadata.jsx';
 import { useToast } from '../components/Toast.jsx';
 import { warmCase } from '../components/case/warmCase.js';
 import ListCard from '../components/lists/ListCard.jsx';
+import NotReviewed from '../components/lists/NotReviewed.jsx';
 import { BIG_FIRST, filmsOf, moved } from '../components/lists/listModel.js';
 import { useLoad } from '../components/lists/useLoad.js';
 import FilmTitle from '../components/shared/FilmTitle.jsx';
@@ -136,12 +137,14 @@ export function ListsIndex() {
 }
 
 // One of the first three: the block home uses for a film, numbered by its place.
+// A film that was never logged has no case to open: the block is not a link, and in the
+// place of its score it says it was not reviewed.
 function BigFilm({ item, vars, index, note }) {
   const { t, lang } = useLanguage();
   const still = stillUrl(item, 780) || tmdb(item.poster_path, 780);
   const score = formatScore(item.total_score);
-  return (
-    <Link className="hm-film cr-press" style={vars} to={`/case/${item.id}`} state={FROM_TAP} onPointerDown={() => warmCase(item)} onClick={ignoreRepeat}>
+  const inside = (
+    <>
       <span className="hm-still">
         {still ? <img src={still} alt="" loading={index === 0 ? 'eager' : 'lazy'} decoding="async" /> : null}
         <span className="hm-still-no cr-mono" aria-hidden="true">{two(index + 1)}</span>
@@ -151,11 +154,17 @@ function BigFilm({ item, vars, index, note }) {
       </span>
       <FilmTitle item={item} as="h3" fit max={3} className="hm-film-title" />
       {note ? <span className="ls-film-note">{note}</span> : null}
-      <Pill className="hm-film-open">{t('home.openCase')}</Pill>
+      {item.unlogged ? null : <Pill className="hm-film-open">{t('home.openCase')}</Pill>}
       <span className="hm-film-row">
-        <span className="cr-mono">{t('home.filmNo', { no: catalogNo(item) })}</span>
-        {score ? <b className="hm-film-score">{score}</b> : null}
+        <span className="cr-mono">{item.unlogged ? '' : t('home.filmNo', { no: catalogNo(item) })}</span>
+        {item.unlogged ? <NotReviewed /> : score ? <b className="hm-film-score">{score}</b> : null}
       </span>
+    </>
+  );
+  if (item.unlogged) return <div className="hm-film ls-unlogged" style={vars}>{inside}</div>;
+  return (
+    <Link className="hm-film cr-press" style={vars} to={`/case/${item.id}`} state={FROM_TAP} onPointerDown={() => warmCase(item)} onClick={ignoreRepeat}>
+      {inside}
     </Link>
   );
 }
@@ -164,15 +173,21 @@ function BigFilm({ item, vars, index, note }) {
 function SlimFilm({ item, vars, index, note }) {
   const score = formatScore(item.total_score);
   const facts = [item.directors?.[0], item.release_year].filter(Boolean).join(GAP);
-  return (
-    <Link className="sr-row cr-press ls-row" style={vars} to={`/case/${item.id}`} state={FROM_TAP} onPointerDown={() => warmCase(item)} onClick={ignoreRepeat}>
+  const inside = (
+    <>
       <span className="ls-row-no" aria-hidden="true">{two(index + 1)}</span>
       <div className="sr-row-main">
         <FilmTitle item={item} as="h3" fit max={3} min={14} className="sr-row-title" />
         {facts ? <p className="sr-row-facts cr-mono">{facts}</p> : null}
         {note ? <p className="sr-row-excerpt">{note}</p> : null}
       </div>
-      {score ? <b className="sr-row-score">{score}</b> : null}
+      {item.unlogged ? <NotReviewed /> : score ? <b className="sr-row-score">{score}</b> : null}
+    </>
+  );
+  if (item.unlogged) return <div className="sr-row ls-row ls-unlogged" style={vars}>{inside}</div>;
+  return (
+    <Link className="sr-row cr-press ls-row" style={vars} to={`/case/${item.id}`} state={FROM_TAP} onPointerDown={() => warmCase(item)} onClick={ignoreRepeat}>
+      {inside}
     </Link>
   );
 }
