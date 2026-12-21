@@ -109,6 +109,11 @@ export default {
     coverUpload: '上傳自己的圖',
     coverUploading: '上傳中…',
     coverUploadFailed: '圖片沒有傳上去，請再試一次。',
+    coverTooLarge: '圖片超過 8 MB，換小一點的或裁切後再傳。',
+    coverUnreadable: '這張圖讀不了。請換成 JPG、PNG 或 WebP，大小在 4000 萬像素以內。',
+    coverSession: '登入過期了，重新登入後再傳一次。',
+    coverStorage: '存圖片的地方現在不能用。過一陣子再試；一直這樣，就要檢查後端的存圖設定。',
+    coverOffline: '連不上伺服器，確認網路後再試一次。',
     coverNone: '這部片還沒有可以選的劇照，可以自己上傳一張。',
 
     stepMore: '其他',
@@ -247,6 +252,11 @@ export default {
     coverUpload: 'Upload your own',
     coverUploading: 'Uploading…',
     coverUploadFailed: 'The picture did not upload. Please try again.',
+    coverTooLarge: 'The picture is over 8 MB. Use a smaller one or crop it first.',
+    coverUnreadable: 'This picture cannot be read. Use a JPG, PNG or WebP of at most 40 megapixels.',
+    coverSession: 'Your sign-in has expired. Sign in again and upload it once more.',
+    coverStorage: 'Image storage is not available right now. Try again later; if it keeps happening, check the backend’s storage settings.',
+    coverOffline: 'Cannot reach the server. Check your connection and try again.',
     coverNone: 'There are no stills to choose from yet. You can upload one.',
 
     stepMore: 'More',

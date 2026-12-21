@@ -269,6 +269,16 @@ export function saveErrorKey(error) {
   return 'edit.errorOther';
 }
 
+/** Which message a failed cover upload shows. `status` is the server's answer, 0 when it was never reached. */
+export function uploadErrorKey(status) {
+  if (status === 413) return 'edit.coverTooLarge';
+  if (status === 400) return 'edit.coverUnreadable';
+  if (status === 401 || status === 403) return 'edit.coverSession';
+  if (status === 503) return 'edit.coverStorage';
+  if (status === 0) return 'edit.coverOffline';
+  return 'edit.coverUploadFailed';
+}
+
 /** The search words for the preview candidates of a chosen track. */
 export function previewQuery(track) {
   // "Song - from the Motion Picture" finds more without the tail.

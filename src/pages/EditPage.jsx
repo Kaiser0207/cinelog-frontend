@@ -6,7 +6,7 @@ import EpisodePicker from '../components/add/EpisodePicker.jsx';
 import { useAdmin } from '../components/AdminAuth.jsx';
 import {
   PARTS, SCORE_REST, backdropChoices, blockedKey, buildUpdate, canSwitchMode, cleanScore, computeTotal, draftKey, formFromReview, isDirty,
-  isSeries, pickDraft, saveErrorKey, seenElsewhere, startParts, thumbUrl, watchDraft, watchEditBody, watchEditProblem, watchRows,
+  isSeries, pickDraft, saveErrorKey, seenElsewhere, startParts, thumbUrl, uploadErrorKey, watchDraft, watchEditBody, watchEditProblem, watchRows,
 } from '../components/editor/editModel.js';
 import MusicPicker from '../components/editor/MusicPicker.jsx';
 import { clearLocalDraft, deleteServerDraft, readLocalDraft, useDraft } from '../components/editor/useDraft.js';
@@ -276,7 +276,7 @@ function Watches({ review, onChanged }) {
 function Cover({ review, value, onChange }) {
   const { t } = useLanguage();
   const [uploading, setUploading] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState('');
   // Every cover this visit has had stays on offer, so "automatic" can be undone.
   const [seen, setSeen] = useState(() => [value, review.custom_backdrop_url].filter(Boolean));
   if (value && !seen.includes(value)) setSeen([...seen, value]);
@@ -287,17 +287,20 @@ function Cover({ review, value, onChange }) {
     event.target.value = '';
     if (!file || uploading) return;
     setUploading(true);
-    setFailed(false);
+    setFailed('');
+    let status = null;
     try {
       const data = new FormData();
       data.append('file', file);
+      status = 0;
       const res = await fetch(apiUrl('/api/upload'), { method: 'POST', headers: { Authorization: `Bearer ${adminToken()}` }, body: data });
+      status = res.status;
       if (!res.ok) throw new Error(String(res.status));
       const { url } = await res.json();
       if (!url) throw new Error('no address');
       onChange(/^https?:\/\//i.test(url) ? url : apiUrl(url));
     } catch {
-      setFailed(true);
+      setFailed(uploadErrorKey(status));
     }
     setUploading(false);
   };
@@ -319,7 +322,7 @@ function Cover({ review, value, onChange }) {
         <input type="file" accept="image/*" className="cr-sr" disabled={uploading} onChange={upload} />
         {uploading ? t('edit.coverUploading') : t('edit.coverUpload')}
       </label>
-      {failed ? <p className="ed-note" role="alert">{t('edit.coverUploadFailed')}</p> : null}
+      {failed ? <p className="ed-note" role="alert">{t(failed)}</p> : null}
     </>
   );
 }

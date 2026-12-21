@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   backdropChoices, blockedKey, buildUpdate, canSwitchMode, cleanScore, computeTotal, draftKey, draftPayload, formFromDraft,
-  formFromReview, isDirty, localDraftKey, partsReady, pickDraft, previewQuery, roundTenth, samePreview, saveErrorKey, startParts, thumbUrl,
+  formFromReview, isDirty, localDraftKey, partsReady, pickDraft, previewQuery, roundTenth, samePreview, saveErrorKey, startParts, thumbUrl, uploadErrorKey,
   seenElsewhere, suggestedClip, watchDraft, watchEditBody, watchEditProblem, watchRows,
 } from '../src/components/editor/editModel.js';
 
@@ -264,6 +264,16 @@ test('each kind of failed save gets its own message', () => {
   assert.equal(saveErrorKey({ status: 422, detail: 'something else' }), 'edit.errorInvalid');
   assert.equal(saveErrorKey({ status: 0 }), 'edit.errorOffline');
   assert.equal(saveErrorKey({ status: 500 }), 'edit.errorOther');
+});
+
+test('a failed cover upload says why, and anything unexpected keeps the plain retry message', () => {
+  assert.equal(uploadErrorKey(413), 'edit.coverTooLarge');
+  assert.equal(uploadErrorKey(400), 'edit.coverUnreadable');
+  assert.equal(uploadErrorKey(401), 'edit.coverSession');
+  assert.equal(uploadErrorKey(403), 'edit.coverSession');
+  assert.equal(uploadErrorKey(503), 'edit.coverStorage');
+  assert.equal(uploadErrorKey(0), 'edit.coverOffline');
+  for (const other of [500, 502, 422, 200, null, undefined]) assert.equal(uploadErrorKey(other), 'edit.coverUploadFailed');
 });
 
 test('preview candidates are searched by the plain song name and the first artist', () => {
