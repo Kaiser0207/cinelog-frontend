@@ -81,3 +81,14 @@ test('an empty or missing list is an empty result', () => {
   assert.deepEqual(avoidClash([]), []);
   assert.deepEqual(avoidClash(null), []);
 });
+
+test('a colour picked by hand is never swapped for the dark cut', () => {
+  const picked = (colors) => ({ ...colors, manual: true });
+  // Picked, after a close one: kept as picked.
+  const out = avoidClash([film(1, red), film(2, picked(orange)), film(3, orange)]);
+  assert.deepEqual(out.map((x) => x.deep), [false, false, true]);
+  assert.equal(out[1].vars['--c'], orange.c);
+  // The one after a picked colour is still compared with it.
+  assert.deepEqual(avoidClash([film(1, picked(red)), film(2, orange)]).map((x) => x.deep), [false, true]);
+  assert.deepEqual(avoidClash([film(1, picked(red)), film(2, picked(orange))]).map((x) => x.deep), [false, false]);
+});

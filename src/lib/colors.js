@@ -84,13 +84,15 @@ function clashes(a, b) {
 /**
  * For blocks stacked one after another. When a film's colour is too close to the one
  * right before it, it takes the dark cut instead. A dark block reads as different from
- * anything, so the film after it is compared against nothing.
+ * anything, so the film after it is compared against nothing. A colour the owner picked
+ * by hand (`manual`) is always shown as picked, whatever comes before it; only colours
+ * worked out from the poster give way.
  */
 export function avoidClash(list) {
   let previous = null;
   return (list || []).map((item) => {
     const current = tone(item?.colors);
-    const deep = previous != null && clashes(current, previous);
+    const deep = !item?.colors?.manual && previous != null && clashes(current, previous);
     previous = deep ? null : current;
     return { item, deep, vars: deep ? deepVars(item?.colors) : cssVars(item?.colors) };
   });
